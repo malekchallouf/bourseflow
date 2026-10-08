@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="Controller.TransactionsController"
+      spacing="20"
+      style="-fx-background-color: transparent;">
+
+    <!-- ═══════════════════════════════════════════ -->
+    <!-- SUMMARY CARDS                               -->
+    <!-- ═══════════════════════════════════════════ -->
+    <HBox spacing="16">
+        <VBox HBox.hgrow="ALWAYS" spacing="4"
+              style="-fx-background-color:white;-fx-background-radius:14;-fx-border-color:#e2e8f0;-fx-border-radius:14;-fx-border-width:1;-fx-padding:16 20;">
+            <Label text="📋  Total transactions"
+                   style="-fx-text-fill:#6b7280;-fx-font-size:12px;-fx-font-weight:700;"/>
+            <Label fx:id="lblNbTransactions" text="—"
+                   style="-fx-text-fill:#111827;-fx-font-size:22px;-fx-font-weight:700;"/>
+        </VBox>
+        <VBox HBox.hgrow="ALWAYS" spacing="4"
+              style="-fx-background-color:white;-fx-background-radius:14;-fx-border-color:#e2e8f0;-fx-border-radius:14;-fx-border-width:1;-fx-padding:16 20;">
+            <Label text="📈  Total acheté"
+                   style="-fx-text-fill:#6b7280;-fx-font-size:12px;-fx-font-weight:700;"/>
+            <Label fx:id="lblTotalAchete" text="—"
+                   style="-fx-text-fill:#111827;-fx-font-size:22px;-fx-font-weight:700;"/>
+        </VBox>
+        <VBox HBox.hgrow="ALWAYS" spacing="4"
+              style="-fx-background-color:white;-fx-background-radius:14;-fx-border-color:#e2e8f0;-fx-border-radius:14;-fx-border-width:1;-fx-padding:16 20;">
+            <Label text="📉  Total vendu"
+                   style="-fx-text-fill:#6b7280;-fx-font-size:12px;-fx-font-weight:700;"/>
+            <Label fx:id="lblTotalVendu" text="—"
+                   style="-fx-text-fill:#111827;-fx-font-size:22px;-fx-font-weight:700;"/>
+        </VBox>
+        <VBox HBox.hgrow="ALWAYS" spacing="4"
+              style="-fx-background-color:white;-fx-background-radius:14;-fx-border-color:#e2e8f0;-fx-border-radius:14;-fx-border-width:1;-fx-padding:16 20;">
+            <Label text="💹  Gain réalisé"
+                   style="-fx-text-fill:#6b7280;-fx-font-size:12px;-fx-font-weight:700;"/>
+            <Label fx:id="lblGainRealise" text="—"
+                   style="-fx-font-size:22px;-fx-font-weight:700;"/>
+        </VBox>
+    </HBox>
+
+    <!-- ═══════════════════════════════════════════ -->
+    <!-- FILTERS                                     -->
+    <!-- ═══════════════════════════════════════════ -->
+    <HBox spacing="12" alignment="CENTER_LEFT">
+        <TextField fx:id="searchField"
+                   promptText="Rechercher par action..."
+                   prefHeight="40" prefWidth="280"
+                   onKeyReleased="#onSearch"
+                   style="-fx-background-color:white;-fx-border-color:#e2e8f0;-fx-border-radius:8;-fx-background-radius:8;-fx-padding:0 12;-fx-font-size:13px;"/>
+
+        <ComboBox fx:id="cbTypeFilter"
+                  promptText="Tous les types"
+                  prefHeight="40" prefWidth="150"
+                  onAction="#onFilter"
+                  style="-fx-background-color:white;-fx-border-color:#e2e8f0;-fx-border-radius:8;-fx-background-radius:8;-fx-font-size:13px;"/>
+
+        <ComboBox fx:id="cbPeriodeFilter"
+                  promptText="Toute la période"
+                  prefHeight="40" prefWidth="150"
+                  onAction="#onFilter"
+                  style="-fx-background-color:white;-fx-border-color:#e2e8f0;-fx-border-radius:8;-fx-background-radius:8;-fx-font-size:13px;"/>
+        <Button text="📥  Importer journal"
+                onAction="#onImporterJournal"
+                prefHeight="40"
+                style="-fx-background-color:#bb3e03;-fx-text-fill:white;
+               -fx-font-size:13px;-fx-font-weight:700;
+               -fx-background-radius:8;-fx-cursor:hand;"/>
+        <Button text="↺  Réinitialiser"
+                onAction="#onReset"
+                prefHeight="40"
+                style="-fx-background-color:#f1f5f9;-fx-text-fill:#374151;-fx-font-size:13px;-fx-font-weight:700;-fx-background-radius:8;-fx-cursor:hand;"/>
+
+        <Region HBox.hgrow="ALWAYS"/>
+
+        <Button text="📈  Acheter"
+                onAction="#openBuyDialog"
+                prefHeight="40"
+                style="-fx-background-color:#1b5e20;-fx-text-fill:white;-fx-font-size:13px;-fx-font-weight:700;-fx-background-radius:8;-fx-cursor:hand;"/>
+
+        <Button text="📉  Vendre"
+                onAction="#openSellDialog"
+                prefHeight="40"
+                style="-fx-background-color:#b71c1c;-fx-text-fill:white;-fx-font-size:13px;-fx-font-weight:700;-fx-background-radius:8;-fx-cursor:hand;"/>
+    </HBox>
+
+    <!-- ═══════════════════════════════════════════ -->
+    <!-- TABLE                                       -->
+    <!-- ═══════════════════════════════════════════ -->
+    <VBox VBox.vgrow="ALWAYS"
+          style="-fx-background-color:white;-fx-background-radius:14;-fx-border-color:#e2e8f0;-fx-border-radius:14;-fx-border-width:1;">
+
+        <TableView fx:id="transactionsTable"
+                   VBox.vgrow="ALWAYS"
+                   style="-fx-background-color:transparent;-fx-border-color:transparent;">
+            <columns>
+
+                <TableColumn fx:id="colDate"
+                             text="Date"
+                             prefWidth="145"/>
+
+                <TableColumn fx:id="colType"
+                             text="Type"
+                             prefWidth="90"
+                             style="-fx-alignment:CENTER;"/>
+
+                <TableColumn fx:id="colAction"
+                             text="Action"
+                             prefWidth="200"/>
+
+                <TableColumn fx:id="colQuantite"
+                             text="Quantité"
+                             prefWidth="85"
+                             style="-fx-alignment:CENTER;"/>
+
+                <TableColumn fx:id="colPrixUnitaire"
+                             text="Prix unitaire"
+                             prefWidth="115"
+                             style="-fx-alignment:CENTER_RIGHT;"/>
+
+                <TableColumn fx:id="colMontantTotal"
+                             text="Montant total"
+                             prefWidth="125"
+                             style="-fx-alignment:CENTER_RIGHT;"/>
+
+                <TableColumn fx:id="colGainRealise"
+                             text="Gain réalisé"
+                             prefWidth="115"
+                             style="-fx-alignment:CENTER_RIGHT;"/>
+
+                <TableColumn fx:id="colPMASnapshot"
+                             text="PMA snapshot"
+                             prefWidth="120"
+                             style="-fx-alignment:CENTER_RIGHT;"/>
+
+            </columns>
+
+            <placeholder>
+                <Label text="Aucune transaction trouvée."
+                       style="-fx-text-fill:#9ca3af;-fx-font-size:13px;"/>
+            </placeholder>
+        </TableView>
+    </VBox>
+
+    <!-- ═══════════════════════════════════════════ -->
+    <!-- STATUS BAR                                  -->
+    <!-- ═══════════════════════════════════════════ -->
+    <HBox alignment="CENTER_LEFT">
+        <Label fx:id="lblStatus" text=""
+               style="-fx-text-fill:#6b7280;-fx-font-size:12px;"/>
+    </HBox>
+
+</VBox>

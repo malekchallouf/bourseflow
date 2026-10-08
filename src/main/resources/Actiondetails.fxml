@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<AnchorPane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="Controller.ActionDetailsController"
+            style="-fx-background-color:transparent;">
+
+    <VBox spacing="16"
+          AnchorPane.topAnchor="0" AnchorPane.bottomAnchor="0"
+          AnchorPane.leftAnchor="0" AnchorPane.rightAnchor="0"
+          style="-fx-background-color:transparent;">
+
+        <!-- TOP BAR -->
+        <HBox alignment="CENTER_LEFT" spacing="12">
+            <Button text="← Retour" onAction="#onRetour"
+                    style="-fx-background-color:white;-fx-text-fill:#374151;
+                           -fx-font-size:12px;-fx-font-weight:700;
+                           -fx-background-radius:8;-fx-cursor:hand;
+                           -fx-border-color:#e2e8f0;-fx-border-radius:8;
+                           -fx-padding:6 14;"/>
+            <Label fx:id="lblTitrePage" text="Détails"
+                   style="-fx-font-size:18px;-fx-font-weight:800;-fx-text-fill:#111827;"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="lblStatut" text=""
+                   style="-fx-font-size:12px;-fx-font-weight:700;-fx-padding:4 12;
+                          -fx-background-radius:20;"/>
+        </HBox>
+
+        <!-- Identité + Cours -->
+        <HBox spacing="16">
+
+            <!-- Identité -->
+            <VBox HBox.hgrow="ALWAYS" spacing="10"
+                  style="-fx-background-color:white;-fx-background-radius:14;
+                         -fx-border-color:#e2e8f0;-fx-border-radius:14;
+                         -fx-border-width:1;-fx-padding:18;">
+                <Label text="📋  Identité"
+                       style="-fx-font-size:13px;-fx-font-weight:700;-fx-text-fill:#374151;"/>
+                <GridPane hgap="16" vgap="8">
+                    <columnConstraints>
+                        <ColumnConstraints prefWidth="140"/>
+                        <ColumnConstraints hgrow="ALWAYS"/>
+                    </columnConstraints>
+                    <Label text="Mnemo"            GridPane.rowIndex="0" GridPane.columnIndex="0" style="-fx-text-fill:#9ca3af;-fx-font-size:12px;"/>
+                    <Label fx:id="lblMnemo"        GridPane.rowIndex="0" GridPane.columnIndex="1" style="-fx-font-size:13px;-fx-font-weight:700;"/>
+                    <Label text="ISIN"             GridPane.rowIndex="1" GridPane.columnIndex="0" style="-fx-text-fill:#9ca3af;-fx-font-size:12px;"/>
+                    <Label fx:id="lblIsin"         GridPane.rowIndex="1" GridPane.columnIndex="1" style="-fx-font-size:12px;-fx-font-family:'Courier New';"/>
+                    <Label text="Nom"              GridPane.rowIndex="2" GridPane.columnIndex="0" style="-fx-text-fill:#9ca3af;-fx-font-size:12px;"/>
+                    <Label fx:id="lblNom"          GridPane.rowIndex="2" GridPane.columnIndex="1" style="-fx-font-size:12px;" wrapText="true"/>
+                    <Label text="Secteur"          GridPane.rowIndex="3" GridPane.columnIndex="0" style="-fx-text-fill:#9ca3af;-fx-font-size:12px;"/>
+                    <Label fx:id="lblSecteur"      GridPane.rowIndex="3" GridPane.columnIndex="1" style="-fx-text-fill:#1e40af;-fx-font-size:12px;-fx-font-weight:600;"/>
+                    <Label text="Compartiment"     GridPane.rowIndex="4" GridPane.columnIndex="0" style="-fx-text-fill:#9ca3af;-fx-font-size:12px;"/>
+                    <Label fx:id="lblCompartiment" GridPane.rowIndex="4" GridPane.columnIndex="1" style="-fx-font-size:12px;"/>
+                    <Label text="Groupe / Mode"    GridPane.rowIndex="5" GridPane.columnIndex="0" style="-fx-text-fill:#9ca3af;-fx-font-size:12px;"/>
+                    <Label fx:id="lblGroupeMode"   GridPane.rowIndex="5" GridPane.columnIndex="1" style="-fx-font-size:12px;"/>
+                    <Label text="Nominal"          GridPane.rowIndex="6" GridPane.columnIndex="0" style="-fx-text-fill:#9ca3af;-fx-font-size:12px;"/>
+                    <Label fx:id="lblNominal"      GridPane.rowIndex="6" GridPane.columnIndex="1" style="-fx-font-size:12px;"/>
+                    <Label text="Flottant"         GridPane.rowIndex="7" GridPane.columnIndex="0" style="-fx-text-fill:#9ca3af;-fx-font-size:12px;"/>
+                    <Label fx:id="lblFlottant"     GridPane.rowIndex="7" GridPane.columnIndex="1" style="-fx-font-size:12px;"/>
+                    <Label text="Nb. titres"       GridPane.rowIndex="8" GridPane.columnIndex="0" style="-fx-text-fill:#9ca3af;-fx-font-size:12px;"/>
+                    <Label fx:id="lblNombreTitres" GridPane.rowIndex="8" GridPane.columnIndex="1" style="-fx-font-size:12px;"/>
+                    <Label text="Dépositaire"      GridPane.rowIndex="9" GridPane.columnIndex="0" style="-fx-text-fill:#9ca3af;-fx-font-size:12px;"/>
+                    <Label fx:id="lblDepositaire"  GridPane.rowIndex="9" GridPane.columnIndex="1" style="-fx-font-size:12px;"/>
+                </GridPane>
+            </VBox>
+
+            <!-- Cours + Position -->
+            <VBox spacing="12" prefWidth="260" minWidth="260">
+                <VBox spacing="8"
+                      style="-fx-background-color:#020887;-fx-background-radius:14;-fx-padding:18;">
+                    <Label text="Cours actuel"
+                           style="-fx-text-fill:rgba(198,235,190,0.7);-fx-font-size:12px;"/>
+                    <Label fx:id="lblCoursActuel" text="—"
+                           style="-fx-text-fill:#c6ebbe;-fx-font-size:26px;-fx-font-weight:800;"/>
+                </VBox>
+                <VBox spacing="8" VBox.vgrow="ALWAYS"
+                      style="-fx-background-color:white;-fx-background-radius:14;
+                             -fx-border-color:#e2e8f0;-fx-border-radius:14;
+                             -fx-border-width:1;-fx-padding:18;">
+                    <Label text="📊  Ma position"
+                           style="-fx-font-size:13px;-fx-font-weight:700;-fx-text-fill:#374151;"/>
+                    <HBox alignment="CENTER_LEFT">
+                        <Label text="Quantité" style="-fx-text-fill:#9ca3af;-fx-font-size:12px;" HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="lblQuantite" text="—" style="-fx-font-size:13px;-fx-font-weight:700;"/>
+                    </HBox>
+                    <HBox alignment="CENTER_LEFT">
+                        <Label text="PMA" style="-fx-text-fill:#9ca3af;-fx-font-size:12px;" HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="lblPma" text="—" style="-fx-font-size:12px;"/>
+                    </HBox>
+                    <HBox alignment="CENTER_LEFT">
+                        <Label text="Valorisation" style="-fx-text-fill:#9ca3af;-fx-font-size:12px;" HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="lblValorisation" text="—" style="-fx-font-size:12px;"/>
+                    </HBox>
+                    <HBox alignment="CENTER_LEFT">
+                        <Label text="P/L" style="-fx-text-fill:#9ca3af;-fx-font-size:12px;" HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="lblPL" text="—" style="-fx-font-size:13px;-fx-font-weight:700;"/>
+                    </HBox>
+                </VBox>
+            </VBox>
+        </HBox>
+
+        <!-- Transactions -->
+        <!-- Transactions -->
+        <VBox spacing="10" prefHeight="280" minHeight="280" maxHeight="280"
+              maxWidth="Infinity"
+              style="-fx-background-color:white;-fx-background-radius:14;
+             -fx-border-color:#e2e8f0;-fx-border-radius:14;
+             -fx-border-width:1;-fx-padding:18;">
+            <HBox alignment="CENTER_LEFT">
+                <Label text="🔄  Transactions"
+                       style="-fx-font-size:13px;-fx-font-weight:700;-fx-text-fill:#374151;"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label fx:id="lblNbTransactions" text=""
+                       style="-fx-text-fill:#9ca3af;-fx-font-size:12px;"/>
+            </HBox>
+            <TableView fx:id="tableTransactions"
+                       prefHeight="220" minHeight="220" maxHeight="220"
+                       maxWidth="Infinity"
+                       style="-fx-background-color:transparent;-fx-border-color:transparent;">
+                <columns>
+                    <TableColumn fx:id="colTxDate"    text="Date"       prefWidth="140"/>
+                    <TableColumn fx:id="colTxType"    text="Type"       prefWidth="80"  style="-fx-alignment:CENTER;"/>
+                    <TableColumn fx:id="colTxQte"     text="Quantité"   prefWidth="90"  style="-fx-alignment:CENTER_RIGHT;"/>
+                    <TableColumn fx:id="colTxPrix"    text="Prix (TND)" prefWidth="100" style="-fx-alignment:CENTER_RIGHT;"/>
+                    <TableColumn fx:id="colTxMontant" text="Montant"    prefWidth="110" style="-fx-alignment:CENTER_RIGHT;"/>
+                    <TableColumn fx:id="colTxGain"    text="Gain/Perte" prefWidth="110" style="-fx-alignment:CENTER_RIGHT;"/>
+                </columns>
+                <placeholder>
+                    <Label text="Aucune transaction pour ce titre"
+                           style="-fx-text-fill:#9ca3af;-fx-font-size:12px;"/>
+                </placeholder>
+            </TableView>
+        </VBox>
+
+        <!-- Dividendes -->
+        <VBox spacing="10" minHeight="150"
+              style="-fx-background-color:white;-fx-background-radius:14;
+                     -fx-border-color:#e2e8f0;-fx-border-radius:14;
+                     -fx-border-width:1;-fx-padding:18;">
+            <Label text="💰  Dividendes"
+                   style="-fx-font-size:13px;-fx-font-weight:700;-fx-text-fill:#374151;"/>
+            <TableView fx:id="tableDividendes"
+                       VBox.vgrow="ALWAYS" minHeight="120"
+                       style="-fx-background-color:transparent;-fx-border-color:transparent;">
+                <columns>
+                    <TableColumn fx:id="colDivDate"    text="Date détachement" prefWidth="150"/>
+                    <TableColumn fx:id="colDivMontant" text="Montant/action"   prefWidth="130" style="-fx-alignment:CENTER_RIGHT;"/>
+                    <TableColumn fx:id="colDivTotal"   text="Total reçu"       prefWidth="130" style="-fx-alignment:CENTER_RIGHT;"/>
+                    <TableColumn fx:id="colDivNote"    text="Note"             prefWidth="200"/>
+                </columns>
+                <placeholder>
+                    <Label text="Aucun dividende enregistré"
+                           style="-fx-text-fill:#9ca3af;-fx-font-size:12px;"/>
+                </placeholder>
+            </TableView>
+        </VBox>
+
+    </VBox>
+</AnchorPane>

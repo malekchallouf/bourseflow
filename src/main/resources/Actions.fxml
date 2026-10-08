@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="Controller.ActionsController"
+      spacing="16"
+      style="-fx-background-color:transparent;">
+
+    <!-- TOP BAR — Filtres -->
+    <HBox spacing="10" alignment="CENTER_LEFT">
+
+        <!-- Recherche -->
+        <TextField fx:id="searchField"
+                   promptText="🔍  Rechercher..."
+                   prefHeight="38" prefWidth="220"
+                   onKeyReleased="#onSearch"
+                   style="-fx-background-color:white;-fx-border-color:#e2e8f0;
+                          -fx-border-radius:8;-fx-background-radius:8;
+                          -fx-padding:0 12;-fx-font-size:13px;"/>
+
+        <!-- Filtre statut -->
+        <ComboBox fx:id="cbFilter"
+                  prefHeight="38" prefWidth="130"
+                  style="-fx-background-color:white;-fx-border-color:#e2e8f0;
+                         -fx-border-radius:8;-fx-background-radius:8;
+                         -fx-font-size:12px;"/>
+
+        <!-- Filtre secteur -->
+        <ComboBox fx:id="cbSecteur"
+                  prefHeight="38" prefWidth="190"
+                  promptText="Tous les secteurs"
+                  style="-fx-background-color:white;-fx-border-color:#e2e8f0;
+                         -fx-border-radius:8;-fx-background-radius:8;
+                         -fx-font-size:12px;"/>
+
+        <!-- Filtre compartiment -->
+        <ComboBox fx:id="cbCompartiment"
+                  prefHeight="38" prefWidth="130"
+                  promptText="Compartiment"
+                  style="-fx-background-color:white;-fx-border-color:#e2e8f0;
+                         -fx-border-radius:8;-fx-background-radius:8;
+                         -fx-font-size:12px;"/>
+
+        <!-- Filtre groupe -->
+        <ComboBox fx:id="cbGroupe"
+                  prefHeight="38" prefWidth="100"
+                  promptText="Groupe"
+                  style="-fx-background-color:white;-fx-border-color:#e2e8f0;
+                         -fx-border-radius:8;-fx-background-radius:8;
+                         -fx-font-size:12px;"/>
+
+        <!-- Filtre mode -->
+        <ComboBox fx:id="cbMode"
+                  prefHeight="38" prefWidth="110"
+                  promptText="Mode"
+                  style="-fx-background-color:white;-fx-border-color:#e2e8f0;
+                         -fx-border-radius:8;-fx-background-radius:8;
+                         -fx-font-size:12px;"/>
+
+        <!-- Tri -->
+        <ComboBox fx:id="cbSort"
+                  prefHeight="38" prefWidth="140"
+                  promptText="Trier par..."
+                  style="-fx-background-color:white;-fx-border-color:#e2e8f0;
+                         -fx-border-radius:8;-fx-background-radius:8;
+                         -fx-font-size:12px;"/>
+
+        <!-- Reset filtres -->
+        <Button text="✕"
+                onAction="#onResetFiltres"
+                prefHeight="38" prefWidth="38"
+                style="-fx-background-color:#f3f4f6;-fx-text-fill:#6b7280;
+                       -fx-font-size:13px;-fx-background-radius:8;-fx-cursor:hand;"
+                />
+
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button text="📥  Composition BVMT"
+                onAction="#onImporterTunindex"
+                prefHeight="38"
+                style="-fx-background-color:#7c3aed;-fx-text-fill:white;
+               -fx-font-size:13px;-fx-font-weight:700;
+               -fx-background-radius:8;-fx-cursor:hand;"/>
+        <Button fx:id="btnRefresh"
+                text="↻  Actualiser"
+                onAction="#onRefreshCours"
+                prefHeight="38"
+                style="-fx-background-color:#1e40af;-fx-text-fill:white;
+                       -fx-font-size:13px;-fx-font-weight:700;
+                       -fx-background-radius:8;-fx-cursor:hand;"/>
+
+        <Button text="+ Ajouter"
+                onAction="#openAddDialog"
+                prefHeight="38"
+                style="-fx-background-color:#1b5e20;-fx-text-fill:white;
+                       -fx-font-size:13px;-fx-font-weight:700;
+                       -fx-background-radius:8;-fx-cursor:hand;"/>
+    </HBox>
+
+    <!-- TABLE -->
+    <VBox VBox.vgrow="ALWAYS"
+          style="-fx-background-color:white;-fx-background-radius:14;
+                 -fx-border-color:#e2e8f0;-fx-border-radius:14;-fx-border-width:1;">
+
+        <TableView fx:id="actionsTable"
+                   VBox.vgrow="ALWAYS"
+                   style="-fx-background-color:transparent;-fx-border-color:transparent;">
+            <columns>
+
+                <TableColumn fx:id="colMnemo"
+                             text="Mnemo"
+                             prefWidth="75"
+                             style="-fx-alignment:CENTER;"/>
+
+                <TableColumn fx:id="colIsin"
+                             text="ISIN"
+                             prefWidth="125"/>
+
+                <TableColumn fx:id="colNom"
+                             text="Société"
+                             prefWidth="180"/>
+
+                <TableColumn fx:id="colSecteur"
+                             text="Secteur"
+                             prefWidth="170"/>
+
+                <TableColumn fx:id="colCompartiment"
+                             text="Comp."
+                             prefWidth="55"
+                             style="-fx-alignment:CENTER;"/>
+
+                <TableColumn fx:id="colGroupe"
+                             text="Grp"
+                             prefWidth="45"
+                             style="-fx-alignment:CENTER;"/>
+
+                <TableColumn fx:id="colMode"
+                             text="Mode"
+                             prefWidth="75"
+                             style="-fx-alignment:CENTER;"/>
+
+                <TableColumn fx:id="colCours"
+                             text="Cours (TND)"
+                             prefWidth="100"
+                             style="-fx-alignment:CENTER_RIGHT;"/>
+
+                <TableColumn fx:id="colStatut"
+                             text="Statut"
+                             prefWidth="85"
+                             style="-fx-alignment:CENTER;"/>
+                <TableColumn fx:id="colNombreTitres"
+                             text="Nb Titres"
+                             prefWidth="110"
+                             style="-fx-alignment:CENTER_RIGHT;"/>
+
+                <TableColumn fx:id="colFlottant"
+                             text="Flottant"
+                             prefWidth="70"
+                             style="-fx-alignment:CENTER;"/>
+
+                <TableColumn fx:id="colNominal"
+                             text="Nominal"
+                             prefWidth="70"
+                             style="-fx-alignment:CENTER_RIGHT;"/>
+
+                <TableColumn fx:id="colDepositaire"
+                             text="Dépositaire"
+                             prefWidth="120"/>
+                <TableColumn fx:id="colActions"
+                             text="Actions"
+                             prefWidth="300"
+                             style="-fx-alignment:CENTER;"/>
+
+            </columns>
+
+            <placeholder>
+                <Label text="Chargement des titres BVMT..."
+                       style="-fx-text-fill:#9ca3af;-fx-font-size:13px;"/>
+            </placeholder>
+        </TableView>
+    </VBox>
+
+    <!-- STATUS BAR -->
+    <HBox alignment="CENTER_LEFT" spacing="20">
+        <Label fx:id="lblStatus"
+               text=""
+               style="-fx-text-fill:#6b7280;-fx-font-size:12px;"/>
+        <Label fx:id="lblRefreshTime"
+               text=""
+               style="-fx-text-fill:#9ca3af;-fx-font-size:11px;"/>
+    </HBox>
+
+</VBox>

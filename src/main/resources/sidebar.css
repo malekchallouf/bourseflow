@@ -1,0 +1,131 @@
+/* ═══════════════════════════════════════════════════════════
+   BourseFlow — Sidebar CSS
+   Palette :
+     #c6ebbe  Tea Green
+     #a9dbb8  Celadon
+     #7ca5b8  Steel Blue
+     #38369a  Egyptian Blue
+     #020887  Electric Royal
+   ═══════════════════════════════════════════════════════════ */
+
+/* ── Sidebar container ─────────────────────────────────── */
+.sidebar {
+    -fx-background-color: linear-gradient(to bottom, #020887, #38369a);
+    -fx-min-width: 64px;
+    -fx-max-width: 64px;
+    -fx-pref-width: 64px;
+    -fx-padding: 0;
+    -fx-border-color: transparent #7ca5b8 transparent transparent;
+    -fx-border-width: 0 1 0 0;
+}
+
+/* Expanded state — triggered via Java on mouseEntered */
+.sidebar-expanded {
+    -fx-min-width: 220px;
+    -fx-max-width: 220px;
+    -fx-pref-width: 220px;
+    -fx-border-color: transparent transparent transparent transparent;
+}
+
+/* ── Logo area ─────────────────────────────────────────── */
+.sidebar-logo {
+    -fx-padding: 20 0 20 0;
+    -fx-alignment: CENTER;
+    -fx-min-height: 70px;
+    -fx-max-height: 70px;
+    -fx-border-color: transparent transparent rgba(167,219,184,0.2) transparent;
+    -fx-border-width: 0 0 1 0;
+}
+
+.sidebar-logo-text {
+    -fx-text-fill: #c6ebbe;
+    -fx-font-size: 14px;
+    -fx-font-weight: 700;
+    -fx-font-family: "Segoe UI";
+    -fx-letter-spacing: 2px;
+}
+
+/* ── Nav items ─────────────────────────────────────────── */
+.nav-item {
+    -fx-background-color: transparent;
+    -fx-text-fill: rgba(198, 235, 190, 0.65);
+    -fx-font-size: 13px;
+    -fx-font-weight: 500;
+    -fx-font-family: "Segoe UI";
+    -fx-alignment: CENTER_LEFT;
+    -fx-padding: 0 0 0 20px;
+    -fx-pref-height: 48px;
+    -fx-min-height: 48px;
+    -fx-max-width: Infinity;
+    -fx-cursor: hand;
+    -fx-graphic-text-gap: 14px;
+    -fx-border-color: transparent;
+    -fx-background-radius: 0;
+}
+
+.nav-item:hover {
+    -fx-background-color: rgba(198, 235, 190, 0.10);
+    -fx-text-fill: #c6ebbe;
+}
+
+.nav-item-active {
+    -fx-background-color: rgba(169, 219, 184, 0.15);
+    -fx-text-fill: #a9dbb8;
+    -fx-border-color: transparent transparent transparent #a9dbb8;
+    -fx-border-width: 0 0 0 3px;
+    -fx-padding: 0 0 0 17px;
+}
+
+.nav-item-active:hover {
+    -fx-background-color: rgba(169, 219, 184, 0.20);
+    -fx-text-fill: #c6ebbe;
+}
+
+/* ── Section label (group header) ──────────────────────── */
+.nav-section-label {
+    -fx-text-fill: rgba(124, 165, 184, 0.6);
+    -fx-font-size: 10px;
+    -fx-font-weight: 700;
+    -fx-font-family: "Segoe UI";
+    -fx-letter-spacing: 1.5px;
+    -fx-padding: 16 0 6 22;
+}
+
+/* ── Separator ─────────────────────────────────────────── */
+.nav-separator {
+    -fx-background-color: rgba(167, 219, 184, 0.12);
+    -fx-pref-height: 1px;
+    -fx-max-height: 1px;
+    -fx-margin: 8 16 8 16;
+}
+
+/* ── Bottom items (settings, logout) ───────────────────── */
+.nav-item-bottom {
+    -fx-background-color: transparent;
+    -fx-text-fill: rgba(124, 165, 184, 0.7);
+    -fx-font-size: 12px;
+    -fx-font-weight: 500;
+    -fx-alignment: CENTER_LEFT;
+    -fx-padding: 0 0 0 20px;
+    -fx-pref-height: 44px;
+    -fx-max-width: Infinity;
+    -fx-cursor: hand;
+    -fx-graphic-text-gap: 14px;
+}
+
+.nav-item-bottom:hover {
+    -fx-background-color: rgba(198, 235, 190, 0.08);
+    -fx-text-fill: #7ca5b8;
+}
+
+/* ── Tooltip (visible quand sidebar collapsed) ─────────── */
+.sidebar-tooltip {
+    -fx-background-color: #38369a;
+    -fx-text-fill: #c6ebbe;
+    -fx-font-size: 12px;
+    -fx-background-radius: 6px;
+    -fx-padding: 6 10;
+    -fx-border-color: rgba(169,219,184,0.3);
+    -fx-border-radius: 6px;
+    -fx-border-width: 1;
+}

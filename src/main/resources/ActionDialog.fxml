@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="Controller.ActionDialogController"
+      spacing="16" prefWidth="580"
+      style="-fx-background-color:white;-fx-padding:28;-fx-background-radius:14;">
+
+    <!-- Titre -->
+    <Label fx:id="lblTitre" text="Ajouter un titre BVMT"
+           style="-fx-font-size:18px;-fx-font-weight:800;-fx-text-fill:#111827;"/>
+    <Separator/>
+
+    <!-- Recherche dictionnaire -->
+    <VBox spacing="6">
+        <Label text="Rechercher dans le dictionnaire BVMT"
+               style="-fx-font-weight:700;-fx-font-size:12px;-fx-text-fill:#374151;"/>
+        <ComboBox fx:id="cbRecherche"
+                  promptText="Tapez un mnemo ou un nom (ex: BIAT, ATB...)"
+                  maxWidth="Infinity" prefHeight="40" editable="true"
+                  style="-fx-background-color:#f0fdf4;-fx-border-color:#86efac;
+                         -fx-border-radius:8;-fx-background-radius:8;-fx-font-size:13px;"/>
+        <Label text="→ Les champs seront auto-remplis depuis les données officielles BVMT"
+               style="-fx-text-fill:#16a34a;-fx-font-size:11px;"/>
+    </VBox>
+
+    <!-- Grille des champs -->
+    <GridPane hgap="14" vgap="10">
+        <columnConstraints>
+            <ColumnConstraints percentWidth="50"/>
+            <ColumnConstraints percentWidth="50"/>
+        </columnConstraints>
+
+        <!-- Mnemo -->
+        <VBox spacing="5" GridPane.columnIndex="0" GridPane.rowIndex="0">
+            <Label text="Mnemo / Symbole *"
+                   style="-fx-font-size:11px;-fx-font-weight:700;-fx-text-fill:#374151;"/>
+            <TextField fx:id="tfSymbole" promptText="ex: BIAT" prefHeight="38"
+                       style="-fx-background-color:#f9fafb;-fx-border-color:#e5e7eb;
+                              -fx-border-radius:8;-fx-background-radius:8;-fx-padding:0 10;"/>
+        </VBox>
+
+        <!-- ISIN -->
+        <VBox spacing="5" GridPane.columnIndex="1" GridPane.rowIndex="0">
+            <Label text="ISIN"
+                   style="-fx-font-size:11px;-fx-font-weight:700;-fx-text-fill:#374151;"/>
+            <TextField fx:id="tfIsin" promptText="ex: TN0001800457" prefHeight="38"
+                       style="-fx-background-color:#f9fafb;-fx-border-color:#e5e7eb;
+                              -fx-border-radius:8;-fx-background-radius:8;-fx-padding:0 10;"/>
+        </VBox>
+
+        <!-- Nom -->
+        <VBox spacing="5" GridPane.columnIndex="0" GridPane.rowIndex="1"
+              GridPane.columnSpan="2">
+            <Label text="Nom officiel BVMT *"
+                   style="-fx-font-size:11px;-fx-font-weight:700;-fx-text-fill:#374151;"/>
+            <TextField fx:id="tfNom" promptText="ex: BIAT" prefHeight="38"
+                       maxWidth="Infinity"
+                       style="-fx-background-color:#f9fafb;-fx-border-color:#e5e7eb;
+                              -fx-border-radius:8;-fx-background-radius:8;-fx-padding:0 10;"/>
+        </VBox>
+
+        <!-- Secteur -->
+        <VBox spacing="5" GridPane.columnIndex="0" GridPane.rowIndex="2"
+              GridPane.columnSpan="2">
+            <Label text="Secteur BVMT"
+                   style="-fx-font-size:11px;-fx-font-weight:700;-fx-text-fill:#374151;"/>
+            <ComboBox fx:id="cbSecteur" maxWidth="Infinity" prefHeight="38" editable="true"
+                      style="-fx-background-color:#f9fafb;-fx-border-color:#e5e7eb;
+                             -fx-border-radius:8;-fx-background-radius:8;"/>
+        </VBox>
+
+        <!-- Compartiment -->
+        <VBox spacing="5" GridPane.columnIndex="0" GridPane.rowIndex="3">
+            <Label text="Compartiment"
+                   style="-fx-font-size:11px;-fx-font-weight:700;-fx-text-fill:#374151;"/>
+            <ComboBox fx:id="cbCompartiment" maxWidth="Infinity" prefHeight="38"
+                      style="-fx-background-color:#f9fafb;-fx-border-color:#e5e7eb;
+                             -fx-border-radius:8;-fx-background-radius:8;"/>
+        </VBox>
+
+        <!-- Groupe -->
+        <VBox spacing="5" GridPane.columnIndex="1" GridPane.rowIndex="3">
+            <Label text="Groupe"
+                   style="-fx-font-size:11px;-fx-font-weight:700;-fx-text-fill:#374151;"/>
+            <ComboBox fx:id="cbGroupe" maxWidth="Infinity" prefHeight="38"
+                      style="-fx-background-color:#f9fafb;-fx-border-color:#e5e7eb;
+                             -fx-border-radius:8;-fx-background-radius:8;"/>
+        </VBox>
+
+        <!-- Mode cotation -->
+        <VBox spacing="5" GridPane.columnIndex="0" GridPane.rowIndex="4">
+            <Label text="Mode cotation"
+                   style="-fx-font-size:11px;-fx-font-weight:700;-fx-text-fill:#374151;"/>
+            <ComboBox fx:id="cbMode" maxWidth="Infinity" prefHeight="38"
+                      style="-fx-background-color:#f9fafb;-fx-border-color:#e5e7eb;
+                             -fx-border-radius:8;-fx-background-radius:8;"/>
+        </VBox>
+
+        <!-- Nominal -->
+        <VBox spacing="5" GridPane.columnIndex="1" GridPane.rowIndex="4">
+            <Label text="Nominal (TND)"
+                   style="-fx-font-size:11px;-fx-font-weight:700;-fx-text-fill:#374151;"/>
+            <TextField fx:id="tfNominal" promptText="ex: 5,000" prefHeight="38"
+                       style="-fx-background-color:#f9fafb;-fx-border-color:#e5e7eb;
+                              -fx-border-radius:8;-fx-background-radius:8;-fx-padding:0 10;"/>
+        </VBox>
+
+        <!-- Flottant -->
+        <VBox spacing="5" GridPane.columnIndex="0" GridPane.rowIndex="5">
+            <Label text="Flottant"
+                   style="-fx-font-size:11px;-fx-font-weight:700;-fx-text-fill:#374151;"/>
+            <TextField fx:id="tfFlottant" promptText="ex: 30%" prefHeight="38"
+                       style="-fx-background-color:#f9fafb;-fx-border-color:#e5e7eb;
+                              -fx-border-radius:8;-fx-background-radius:8;-fx-padding:0 10;"/>
+        </VBox>
+
+        <!-- Nombre de titres -->
+        <VBox spacing="5" GridPane.columnIndex="1" GridPane.rowIndex="5">
+            <Label text="Nombre de titres"
+                   style="-fx-font-size:11px;-fx-font-weight:700;-fx-text-fill:#374151;"/>
+            <TextField fx:id="tfNombreTitres" promptText="ex: 40800000" prefHeight="38"
+                       style="-fx-background-color:#f9fafb;-fx-border-color:#e5e7eb;
+                              -fx-border-radius:8;-fx-background-radius:8;-fx-padding:0 10;"/>
+        </VBox>
+
+        <!-- Nom ilboursa -->
+        <VBox spacing="5" GridPane.columnIndex="0" GridPane.rowIndex="6"
+              GridPane.columnSpan="2">
+            <Label text="Nom ilboursa (pour le cours marché)"
+                   style="-fx-font-size:11px;-fx-font-weight:700;-fx-text-fill:#374151;"/>
+            <TextField fx:id="tfNomIlboursa" promptText="ex: BIAT" prefHeight="38"
+                       maxWidth="Infinity"
+                       style="-fx-background-color:#f9fafb;-fx-border-color:#e5e7eb;
+                              -fx-border-radius:8;-fx-background-radius:8;-fx-padding:0 10;"/>
+        </VBox>
+
+        <!-- Dépositaire -->
+        <VBox spacing="5" GridPane.columnIndex="0" GridPane.rowIndex="7"
+              GridPane.columnSpan="2">
+            <Label text="Dépositaire"
+                   style="-fx-font-size:11px;-fx-font-weight:700;-fx-text-fill:#374151;"/>
+            <TextField fx:id="tfDepositaire" promptText="ex: Amen Bank" prefHeight="38"
+                       maxWidth="Infinity"
+                       style="-fx-background-color:#f9fafb;-fx-border-color:#e5e7eb;
+                              -fx-border-radius:8;-fx-background-radius:8;-fx-padding:0 10;"/>
+        </VBox>
+
+        <!-- Cours manuel -->
+        <VBox spacing="5" GridPane.columnIndex="0" GridPane.rowIndex="8">
+            <Label text="Cours manuel (TND)"
+                   style="-fx-font-size:11px;-fx-font-weight:700;-fx-text-fill:#374151;"/>
+            <TextField fx:id="tfCoursManuel" promptText="optionnel" prefHeight="38"
+                       style="-fx-background-color:#f9fafb;-fx-border-color:#e5e7eb;
+                              -fx-border-radius:8;-fx-background-radius:8;-fx-padding:0 10;"/>
+        </VBox>
+
+        <!-- Options -->
+        <VBox spacing="8" GridPane.columnIndex="1" GridPane.rowIndex="8"
+              alignment="CENTER_LEFT">
+            <Label text="Options"
+                   style="-fx-font-size:11px;-fx-font-weight:700;-fx-text-fill:#374151;"/>
+            <CheckBox fx:id="cbModeManuel" text="Cours manuel activé"
+                      style="-fx-font-size:12px;"/>
+            <CheckBox fx:id="cbActif" text="Titre actif" selected="true"
+                      style="-fx-font-size:12px;"/>
+        </VBox>
+
+    </GridPane>
+
+    <!-- Erreur -->
+    <Label fx:id="lblErreur" text="" wrapText="true"
+           style="-fx-text-fill:#dc2626;-fx-font-size:12px;"/>
+
+    <!-- Boutons -->
+    <HBox spacing="10" alignment="CENTER_RIGHT">
+        <Button text="Annuler" onAction="#onAnnuler"
+                prefHeight="40" prefWidth="100"
+                style="-fx-background-color:#f3f4f6;-fx-text-fill:#374151;
+                       -fx-font-size:13px;-fx-font-weight:700;
+                       -fx-background-radius:8;-fx-cursor:hand;"/>
+        <Button fx:id="btnValider" text="✓  Enregistrer"
+                onAction="#onValider"
+                prefHeight="40" prefWidth="140"
+                style="-fx-background-color:#1b5e20;-fx-text-fill:white;
+                       -fx-font-size:13px;-fx-font-weight:700;
+                       -fx-background-radius:8;-fx-cursor:hand;"/>
+    </HBox>
+
+</VBox>

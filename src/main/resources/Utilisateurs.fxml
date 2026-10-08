@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="Controller.UtilisateursController"
+      spacing="20"
+      style="-fx-background-color: transparent;">
+
+    <!-- TOP BAR -->
+    <HBox spacing="12" alignment="CENTER_LEFT">
+        <TextField fx:id="searchField"
+                   promptText="Rechercher un utilisateur..."
+                   prefHeight="40" prefWidth="280"
+                   onKeyReleased="#onSearch"
+                   style="-fx-background-color:white;-fx-border-color:#e2e8f0;
+                          -fx-border-radius:8;-fx-background-radius:8;
+                          -fx-padding:0 12;-fx-font-size:13px;"/>
+
+        <ComboBox fx:id="cbRoleFilter"
+                  prefHeight="40" prefWidth="150"
+                  style="-fx-background-color:white;-fx-border-color:#e2e8f0;
+                         -fx-border-radius:8;-fx-background-radius:8;-fx-font-size:13px;"/>
+
+        <Region HBox.hgrow="ALWAYS"/>
+    </HBox>
+
+    <!-- TABLE -->
+    <VBox VBox.vgrow="ALWAYS"
+          style="-fx-background-color:white;-fx-background-radius:14;
+                 -fx-border-color:#e2e8f0;-fx-border-radius:14;-fx-border-width:1;">
+        <TableView fx:id="utilisateursTable" VBox.vgrow="ALWAYS"
+                   style="-fx-background-color:transparent;-fx-border-color:transparent;">
+            <columns>
+                <TableColumn fx:id="colNomComplet"      text="Nom"                prefWidth="180"/>
+                <TableColumn fx:id="colNomUtilisateur"  text="Identifiant"        prefWidth="140"/>
+                <TableColumn fx:id="colRole"            text="Rôle"               prefWidth="110"
+                             style="-fx-alignment:CENTER;"/>
+                <TableColumn fx:id="colStatut"          text="Statut"             prefWidth="110"
+                             style="-fx-alignment:CENTER;"/>
+                <TableColumn fx:id="colDerniereConnexion" text="Dernière connexion" prefWidth="160"/>
+                <TableColumn fx:id="colActions"         text="Actions"            prefWidth="230"
+                             style="-fx-alignment:CENTER;"/>
+            </columns>
+            <placeholder>
+                <Label text="Aucun utilisateur." style="-fx-text-fill:#9ca3af;-fx-font-size:13px;"/>
+            </placeholder>
+        </TableView>
+    </VBox>
+
+    <HBox alignment="CENTER_LEFT">
+        <Label fx:id="lblStatus" text="" style="-fx-text-fill:#6b7280;-fx-font-size:12px;"/>
+    </HBox>
+
+</VBox>

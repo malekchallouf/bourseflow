@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="Controller.TransactionDialogController"
+      spacing="24"
+      maxWidth="560"
+      style="-fx-background-color: transparent;">
+
+    <!-- HEADER -->
+    <HBox alignment="CENTER_LEFT" spacing="12">
+        <Button text="← Retour"
+                onAction="#goBack"
+                prefHeight="36"
+                style="-fx-background-color:#f1f5f9;-fx-text-fill:#374151;
+                       -fx-font-size:12px;-fx-font-weight:700;
+                       -fx-background-radius:8;-fx-cursor:hand;"/>
+        <Label fx:id="lblTitle"
+               text="Nouvelle transaction"
+               style="-fx-font-size:20px;-fx-font-weight:700;-fx-text-fill:#111827;"/>
+    </HBox>
+
+    <!-- FORM CARD -->
+    <VBox spacing="18"
+          style="-fx-background-color:white;
+                 -fx-background-radius:14;
+                 -fx-border-color:#e2e8f0;
+                 -fx-border-radius:14;
+                 -fx-border-width:1;
+                 -fx-padding:28 32;">
+
+        <!-- Mode toggle: Achat / Vente -->
+        <HBox spacing="0" alignment="CENTER_LEFT">
+            <Label text="Type  "
+                   style="-fx-font-size:13px;-fx-font-weight:700;-fx-text-fill:#374151;"/>
+            <Button fx:id="btnModeAchat"
+                    text="Achat"
+                    onAction="#selectAchat"
+                    prefHeight="34"
+                    style="-fx-background-radius:8 0 0 8;-fx-font-weight:700;
+                           -fx-font-size:12px;-fx-cursor:hand;"/>
+            <Button fx:id="btnModeVente"
+                    text="Vente"
+                    onAction="#selectVente"
+                    prefHeight="34"
+                    style="-fx-background-radius:0 8 8 0;-fx-font-weight:700;
+                           -fx-font-size:12px;-fx-cursor:hand;"/>
+        </HBox>
+
+        <Separator/>
+
+        <!-- Action selector -->
+        <VBox spacing="6">
+            <Label text="Action"
+                   style="-fx-font-size:13px;-fx-font-weight:700;-fx-text-fill:#374151;"/>
+            <ComboBox fx:id="cbAction"
+                      promptText="Choisir une action..."
+                      prefHeight="40"
+                      maxWidth="Infinity"
+                      style="-fx-background-color:white;-fx-border-color:#e2e8f0;
+                             -fx-border-radius:8;-fx-background-radius:8;
+                             -fx-font-size:13px;"/>
+        </VBox>
+        <!-- Alerte action non importée — visible uniquement si sélection d'un
+             titre BVMT référencé mais pas encore ajouté à la base -->
+        <VBox fx:id="boxActionNonImportee" spacing="10" visible="false" managed="false"
+              style="-fx-background-color:#fef9c3;-fx-background-radius:10;
+             -fx-padding:14 16;-fx-border-color:#fde68a;
+             -fx-border-radius:10;-fx-border-width:1;">
+            <Label fx:id="lblActionNonImportee"
+                   text=""
+                   wrapText="true"
+                   style="-fx-text-fill:#854d0e;-fx-font-size:12px;-fx-font-weight:700;"/>
+            <Button fx:id="btnAjouterAction"
+                    text="⬇  Importer cette action"
+                    prefHeight="36"
+                    style="-fx-background-color:#854d0e;-fx-text-fill:white;
+                   -fx-font-size:12px;-fx-font-weight:700;
+                   -fx-background-radius:8;-fx-cursor:hand;"/>
+        </VBox>
+        <!-- Quantité -->
+        <VBox spacing="4">
+            <Label text="Quantité"
+                   style="-fx-font-size:13px;-fx-font-weight:700;-fx-text-fill:#374151;"/>
+            <TextField fx:id="tfQuantite"
+                       promptText="Ex: 10"
+                       prefHeight="40"
+                       onKeyReleased="#recalculate"
+                       style="-fx-background-color:white;-fx-border-color:#e2e8f0;
+                              -fx-border-radius:8;-fx-background-radius:8;
+                              -fx-padding:0 12;-fx-font-size:13px;"/>
+            <Label fx:id="lblQuantiteDispo"
+                   text=""
+                   style="-fx-font-size:11px;-fx-font-weight:700;-fx-text-fill:#6b7280;"/>
+        </VBox>
+
+        <!-- Prix unitaire — auto-filled from ilboursa -->
+        <VBox spacing="4">
+            <HBox alignment="CENTER_LEFT" spacing="10">
+                <Label text="Prix unitaire"
+                       style="-fx-font-size:13px;-fx-font-weight:700;-fx-text-fill:#374151;"/>
+                <Label fx:id="lblPrixSource"
+                       text=""
+                       style="-fx-font-size:11px;-fx-font-weight:700;-fx-text-fill:#6b7280;"/>
+            </HBox>
+            <TextField fx:id="tfPrix"
+                       promptText="Sélectionnez une action pour le cours live..."
+                       prefHeight="40"
+                       onKeyReleased="#recalculate"
+                       style="-fx-background-color:white;-fx-border-color:#e2e8f0;
+                              -fx-border-radius:8;-fx-background-radius:8;
+                              -fx-padding:0 12;-fx-font-size:13px;"/>
+            <!-- Contrôle de saisie ±10% -->
+            <Label fx:id="lblControlePrix"
+                   text=""
+                   wrapText="true"
+                   style="-fx-font-size:11px;-fx-font-weight:700;"/>
+        </VBox>
+
+        <!-- Recap total -->
+        <HBox alignment="CENTER_LEFT" spacing="8"
+              style="-fx-background-color:#f8fafc;-fx-background-radius:10;
+                     -fx-padding:14 18;-fx-border-color:#e2e8f0;
+                     -fx-border-radius:10;-fx-border-width:1;">
+            <Label text="Montant total :"
+                   style="-fx-font-size:13px;-fx-text-fill:#6b7280;-fx-font-weight:700;"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="lblTotal"
+                   text="—"
+                   style="-fx-font-size:18px;-fx-font-weight:700;-fx-text-fill:#111827;"/>
+        </HBox>
+
+        <!-- Error -->
+        <Label fx:id="lblError"
+               text=""
+               wrapText="true"
+               style="-fx-text-fill:#dc2626;-fx-font-size:12px;"/>
+
+        <!-- Buttons -->
+        <HBox spacing="12" alignment="CENTER_RIGHT">
+            <Button text="Annuler"
+                    onAction="#goBack"
+                    prefHeight="40" prefWidth="110"
+                    style="-fx-background-color:#f1f5f9;-fx-text-fill:#374151;
+                           -fx-font-size:13px;-fx-font-weight:700;
+                           -fx-background-radius:8;-fx-cursor:hand;"/>
+            <Button fx:id="btnConfirm"
+                    text="Confirmer"
+                    onAction="#onConfirm"
+                    prefHeight="40" prefWidth="160"
+                    style="-fx-background-color:#1b5e20;-fx-text-fill:white;
+                           -fx-font-size:13px;-fx-font-weight:700;
+                           -fx-background-radius:8;-fx-cursor:hand;"/>
+        </HBox>
+    </VBox>
+
+</VBox>

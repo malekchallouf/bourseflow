@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.image.*?>
+<?import javafx.scene.layout.*?>
+
+<AnchorPane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="Controller.LoginController"
+            prefHeight="620.0" prefWidth="960.0"
+            style="-fx-background-color:#a9dbb8;">
+
+    <HBox prefHeight="620.0" prefWidth="960.0"
+          AnchorPane.topAnchor="0" AnchorPane.bottomAnchor="0"
+          AnchorPane.leftAnchor="0" AnchorPane.rightAnchor="0"
+          alignment="CENTER" spacing="40"
+          style="-fx-padding:40;">
+
+        <!-- ══════════════════════════════════════════════ -->
+        <!-- CARTE GAUCHE                                   -->
+        <!-- ══════════════════════════════════════════════ -->
+        <VBox alignment="CENTER" spacing="28" prefWidth="380"
+              style="-fx-background-color:linear-gradient(to bottom, #1a1a8c, #38369a);
+                     -fx-background-radius:24;
+                     -fx-padding:52 44;
+                     -fx-effect:dropshadow(gaussian,rgba(0,0,0,0.4),28,0,0,8);">
+
+            <!-- Logo -->
+            <ImageView fitWidth="200" fitHeight="100" preserveRatio="true">
+                <image>
+                    <Image url="@/images/amen_log.png" backgroundLoading="true"/>
+                </image>
+            </ImageView>
+
+            <!-- Séparateur -->
+            <HBox alignment="CENTER" spacing="0">
+                <Region prefWidth="55" prefHeight="1"
+                        style="-fx-background-color:rgba(169,219,184,0.25);"/>
+                <Region prefWidth="7" prefHeight="7"
+                        style="-fx-background-color:#a9dbb8;-fx-background-radius:50%;"/>
+                <Region prefWidth="55" prefHeight="1"
+                        style="-fx-background-color:rgba(169,219,184,0.25);"/>
+            </HBox>
+
+            <!-- Titre -->
+            <VBox spacing="8" alignment="CENTER">
+                <Label text="Salle des Marchés"
+                       style="-fx-text-fill:#c6ebbe;-fx-font-size:20px;
+                              -fx-font-weight:800;-fx-font-family:'Segoe UI';"/>
+                <Label text="Gestion de portefeuille boursier BVMT"
+                       style="-fx-text-fill:rgba(169,219,184,0.55);-fx-font-size:12px;
+                              -fx-font-family:'Segoe UI';-fx-text-alignment:CENTER;"
+                       wrapText="true" maxWidth="260"/>
+            </VBox>
+
+            <!-- Features -->
+            <VBox spacing="14">
+                <HBox spacing="12" alignment="CENTER_LEFT">
+                    <Label text="●" style="-fx-text-fill:#a9dbb8;-fx-font-size:8px;"/>
+                    <Label text="Cours en temps réel — ilboursa.com"
+                           style="-fx-text-fill:rgba(198,235,190,0.7);-fx-font-size:12px;
+                                  -fx-font-family:'Segoe UI';"/>
+                </HBox>
+                <HBox spacing="12" alignment="CENTER_LEFT">
+                    <Label text="●" style="-fx-text-fill:#a9dbb8;-fx-font-size:8px;"/>
+                    <Label text="Suivi P/L, Provisions et Dividendes"
+                           style="-fx-text-fill:rgba(198,235,190,0.7);-fx-font-size:12px;
+                                  -fx-font-family:'Segoe UI';"/>
+                </HBox>
+                <HBox spacing="12" alignment="CENTER_LEFT">
+                    <Label text="●" style="-fx-text-fill:#a9dbb8;-fx-font-size:8px;"/>
+                    <Label text="Import bulletins Tunisie Clearing"
+                           style="-fx-text-fill:rgba(198,235,190,0.7);-fx-font-size:12px;
+                                  -fx-font-family:'Segoe UI';"/>
+                </HBox>
+                <HBox spacing="12" alignment="CENTER_LEFT">
+                    <Label text="●" style="-fx-text-fill:#a9dbb8;-fx-font-size:8px;"/>
+                    <Label text="Prédiction IA des cours BVMT"
+                           style="-fx-text-fill:rgba(198,235,190,0.7);-fx-font-size:12px;
+                                  -fx-font-family:'Segoe UI';"/>
+                </HBox>
+            </VBox>
+
+            <Label text="© 2026 Amen Bank — Usage interne"
+                   style="-fx-text-fill:rgba(124,165,184,0.35);-fx-font-size:10px;
+                          -fx-font-family:'Segoe UI';"/>
+        </VBox>
+
+        <!-- ══════════════════════════════════════════════ -->
+        <!-- CARTE DROITE — Formulaire                      -->
+        <!-- ══════════════════════════════════════════════ -->
+        <VBox alignment="CENTER" spacing="28" prefWidth="380"
+              style="-fx-background-color:white;
+                     -fx-background-radius:24;
+                     -fx-padding:52 44;
+                     -fx-effect:dropshadow(gaussian,rgba(0,0,0,0.25),28,0,0,8);">
+
+            <!-- Header -->
+            <VBox spacing="6">
+                <Label text="Connexion"
+                       style="-fx-font-size:26px;-fx-font-weight:800;
+                              -fx-text-fill:#0f172a;-fx-font-family:'Segoe UI';"/>
+                <Label text="Accédez à votre espace de trading"
+                       style="-fx-font-size:13px;-fx-text-fill:#64748b;
+                              -fx-font-family:'Segoe UI';"/>
+            </VBox>
+
+            <!-- Champs -->
+            <VBox spacing="18">
+
+                <!-- Identifiant -->
+                <VBox spacing="7">
+                    <Label text="Identifiant"
+                           style="-fx-font-size:12px;-fx-font-weight:700;
+                                  -fx-text-fill:#374151;-fx-font-family:'Segoe UI';"/>
+                    <StackPane style="-fx-background-color:white;-fx-background-radius:10;
+                                      -fx-border-color:#d1d5db;-fx-border-radius:10;
+                                      -fx-border-width:1;">
+                        <TextField fx:id="nomUtilisateurTf"
+                                   promptText="Votre identifiant"
+                                   prefHeight="44" maxWidth="Infinity"
+                                   style="-fx-background-color:transparent;
+                                          -fx-background-radius:10;
+                                          -fx-border-color:transparent;
+                                          -fx-padding:0 14;-fx-font-size:13px;
+                                          -fx-font-family:'Segoe UI';-fx-text-fill:#111827;"/>
+                    </StackPane>
+                </VBox>
+
+                <!-- Mot de passe -->
+                <VBox spacing="7">
+                    <Label text="Mot de passe"
+                           style="-fx-font-size:12px;-fx-font-weight:700;
+                                  -fx-text-fill:#374151;-fx-font-family:'Segoe UI';"/>
+                    <StackPane style="-fx-background-color:white;-fx-background-radius:10;
+                                      -fx-border-color:#d1d5db;-fx-border-radius:10;
+                                      -fx-border-width:1;">
+                        <PasswordField fx:id="motDePasseTf"
+                                       promptText="••••••••"
+                                       prefHeight="44" maxWidth="Infinity"
+                                       style="-fx-background-color:transparent;
+                                              -fx-background-radius:10;
+                                              -fx-border-color:transparent;
+                                              -fx-padding:0 14;-fx-font-size:13px;
+                                              -fx-font-family:'Segoe UI';-fx-text-fill:#111827;"/>
+                    </StackPane>
+                </VBox>
+            </VBox>
+
+            <!-- Message erreur -->
+            <Label fx:id="messageLabel" text=""
+                   maxWidth="Infinity" wrapText="true"
+                   style="-fx-text-fill:#dc2626;-fx-font-size:12px;
+                          -fx-font-family:'Segoe UI';-fx-padding:10 14;
+                          -fx-background-color:#fef2f2;-fx-background-radius:8;
+                          -fx-border-color:#fecaca;-fx-border-radius:8;-fx-border-width:1;"
+                   visible="false" managed="false"/>
+
+            <!-- Bouton connexion -->
+            <Button text="Se connecter →"
+                    onAction="#loginUser"
+                    maxWidth="Infinity" prefHeight="46"
+                    defaultButton="true"
+                    style="-fx-background-color:#020887;
+                           -fx-text-fill:white;-fx-font-size:14px;-fx-font-weight:700;
+                           -fx-font-family:'Segoe UI';-fx-background-radius:10;
+                           -fx-cursor:hand;
+                           -fx-effect:dropshadow(gaussian,rgba(2,8,135,0.35),12,0,0,4);"/>
+
+            <!-- Register -->
+            <HBox alignment="CENTER" spacing="6">
+                <Label text="Pas encore de compte ?"
+                       style="-fx-text-fill:#6b7280;-fx-font-size:12px;
+                              -fx-font-family:'Segoe UI';"/>
+                <Button text="Créer un compte"
+                        onAction="#navigateRegister"
+                        style="-fx-background-color:transparent;
+                               -fx-text-fill:#020887;-fx-font-size:12px;
+                               -fx-font-weight:700;-fx-cursor:hand;
+                               -fx-border-color:transparent;-fx-padding:0;
+                               -fx-underline:true;"/>
+            </HBox>
+
+        </VBox>
+
+    </HBox>
+</AnchorPane>

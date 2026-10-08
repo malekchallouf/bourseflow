@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="Controller.PortefeuilleController"
+      spacing="20"
+      style="-fx-background-color: transparent;">
+
+    <!-- TOP BAR -->
+    <HBox spacing="12" alignment="CENTER_LEFT">
+        <TextField fx:id="searchField"
+                   promptText="Rechercher une position..."
+                   prefHeight="40" prefWidth="280"
+                   onKeyReleased="#onSearch"
+                   style="-fx-background-color:white;-fx-border-color:#e2e8f0;
+                          -fx-border-radius:8;-fx-background-radius:8;
+                          -fx-padding:0 12;-fx-font-size:13px;"/>
+
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button text="📥  Importer data base"
+                onAction="#onImporter"
+                prefHeight="40"
+                style="-fx-background-color:#bb3e03;-fx-text-fill:white;
+               -fx-font-size:13px;-fx-font-weight:700;
+               -fx-background-radius:8;-fx-cursor:hand;"/>
+        <Button text="📥  Importer dividendes"
+                onAction="#onImporterDividendes"
+                prefHeight="40"
+                style="-fx-background-color:#7c3aed;-fx-text-fill:white;
+               -fx-font-size:13px;-fx-font-weight:700;
+               -fx-background-radius:8;-fx-cursor:hand;"/>
+        <Button fx:id="btnRefresh"
+                text="↻  Actualiser"
+                onAction="#onRefreshCours"
+                prefHeight="40"
+                style="-fx-background-color:#1e40af;-fx-text-fill:white;
+                       -fx-font-size:13px;-fx-font-weight:700;
+                       -fx-background-radius:8;-fx-cursor:hand;"/>
+
+        <Button text="📈  Acheter" onAction="#openBuyDialog" prefHeight="40"
+                style="-fx-background-color:#1b5e20;-fx-text-fill:white;-fx-font-size:13px;
+                       -fx-font-weight:700;-fx-background-radius:8;-fx-cursor:hand;"/>
+        <Button text="📉  Vendre" onAction="#openSellDialog" prefHeight="40"
+                style="-fx-background-color:#b71c1c;-fx-text-fill:white;-fx-font-size:13px;
+                       -fx-font-weight:700;-fx-background-radius:8;-fx-cursor:hand;"/>
+    </HBox>
+
+    <!-- SUMMARY CARDS -->
+    <HBox spacing="16">
+        <VBox HBox.hgrow="ALWAYS" spacing="4"
+              style="-fx-background-color:white;-fx-background-radius:14;-fx-border-color:#e2e8f0;
+                     -fx-border-radius:14;-fx-border-width:1;-fx-padding:16 20;">
+            <Label text="💰  Valeur Investie"
+                   style="-fx-text-fill:#6b7280;-fx-font-size:12px;-fx-font-weight:700;"/>
+            <Label fx:id="lblTotalInvesti" text="—"
+                   style="-fx-text-fill:#111827;-fx-font-size:22px;-fx-font-weight:700;"/>
+        </VBox>
+        <VBox HBox.hgrow="ALWAYS" spacing="4"
+              style="-fx-background-color:white;-fx-background-radius:14;-fx-border-color:#e2e8f0;
+                     -fx-border-radius:14;-fx-border-width:1;-fx-padding:16 20;">
+            <Label text="📊  Valeur Actuelle"
+                   style="-fx-text-fill:#6b7280;-fx-font-size:12px;-fx-font-weight:700;"/>
+            <Label fx:id="lblValeurActuelle" text="—"
+                   style="-fx-text-fill:#111827;-fx-font-size:22px;-fx-font-weight:700;"/>
+        </VBox>
+        <VBox HBox.hgrow="ALWAYS" spacing="4"
+              style="-fx-background-color:white;-fx-background-radius:14;-fx-border-color:#e2e8f0;
+                     -fx-border-radius:14;-fx-border-width:1;-fx-padding:16 20;">
+            <Label text="📈  P/L Latente"
+                   style="-fx-text-fill:#6b7280;-fx-font-size:12px;-fx-font-weight:700;"/>
+            <Label fx:id="lblPLLatente" text="—"
+                   style="-fx-font-size:22px;-fx-font-weight:700;"/>
+        </VBox>
+        <VBox HBox.hgrow="ALWAYS" spacing="4"
+              style="-fx-background-color:white;-fx-background-radius:14;-fx-border-color:#e2e8f0;
+                     -fx-border-radius:14;-fx-border-width:1;-fx-padding:16 20;">
+            <Label text="🗂  Positions"
+                   style="-fx-text-fill:#6b7280;-fx-font-size:12px;-fx-font-weight:700;"/>
+            <Label fx:id="lblNbPositions" text="—"
+                   style="-fx-text-fill:#111827;-fx-font-size:22px;-fx-font-weight:700;"/>
+        </VBox>
+    </HBox>
+
+    <!-- TABLE -->
+    <VBox VBox.vgrow="ALWAYS"
+          style="-fx-background-color:white;-fx-background-radius:14;
+                 -fx-border-color:#e2e8f0;-fx-border-radius:14;-fx-border-width:1;">
+        <TableView fx:id="portefeuilleTable" VBox.vgrow="ALWAYS"
+                   style="-fx-background-color:transparent;-fx-border-color:transparent;">
+            <columns>
+                <!--<TableColumn fx:id="colIsin"      text="ISIN"         prefWidth="120"/>-->
+                <TableColumn fx:id="colNom"       text="Nom"          prefWidth="160"/>
+                <TableColumn fx:id="colSecteur"   text="Secteur"      prefWidth="150"/>
+                <TableColumn fx:id="colQuantite"  text="Qté"          prefWidth="60"
+                             style="-fx-alignment:CENTER;"/>
+                <TableColumn fx:id="colPMA"       text="CMP"          prefWidth="90"
+                             style="-fx-alignment:CENTER_RIGHT;"/>
+                <TableColumn fx:id="colSoldeComptable" text="Montant investi" prefWidth="120"
+                             style="-fx-alignment:CENTER_RIGHT;"/>
+                <TableColumn fx:id="colPrixActuel" text="Cours marché" prefWidth="110"
+                             style="-fx-alignment:CENTER_RIGHT;"/>
+                <TableColumn fx:id="colValeurPosition" text="Valorisation" prefWidth="120"
+                             style="-fx-alignment:CENTER_RIGHT;"/>
+
+                <TableColumn fx:id="colPL"        text="P/L "          prefWidth="100"
+                             style="-fx-alignment:CENTER_RIGHT;"/>
+                <TableColumn fx:id="colPLPct"     text="P/L %"        prefWidth="80"
+                             style="-fx-alignment:CENTER;"/>
+                <TableColumn fx:id="colProvision"
+                             text="Provision"
+                             prefWidth="110"
+                             style="-fx-alignment:CENTER_RIGHT;"/>
+                <TableColumn fx:id="colProvisionNette"
+                             text="Provision nette"
+                             prefWidth="120"
+                             style="-fx-alignment:CENTER_RIGHT;"/>
+
+                <TableColumn fx:id="colResultatConcretise"
+                             text="Résultat concrétisé"
+                             prefWidth="130"
+                             style="-fx-alignment:CENTER_RIGHT;"/>
+                <TableColumn fx:id="colDividende"
+                             text="Dividendes reçus"
+                             prefWidth="130"
+                             style="-fx-alignment:CENTER_RIGHT;"/>
+                <TableColumn fx:id="colResultatComptable"
+                             text="Résultat comptable"
+                             prefWidth="140"
+                             style="-fx-alignment:CENTER_RIGHT;"/>
+                <TableColumn fx:id="colActions"   text="Actions"      prefWidth="150"
+                             style="-fx-alignment:CENTER;"/>
+
+
+            </columns>
+            <placeholder>
+                <Label text="Aucune position dans le portefeuille."
+                       style="-fx-text-fill:#9ca3af;-fx-font-size:13px;"/>
+            </placeholder>
+        </TableView>
+    </VBox>
+
+    <!-- STATUS BAR -->
+    <HBox alignment="CENTER_LEFT" spacing="20">
+        <Label fx:id="lblStatus" text=""
+               style="-fx-text-fill:#6b7280;-fx-font-size:12px;"/>
+        <Label fx:id="lblRefreshTime" text=""
+               style="-fx-text-fill:#9ca3af;-fx-font-size:11px;"/>
+    </HBox>
+
+</VBox>

@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="Controller.ImportExportController"
+      spacing="0" prefWidth="580"
+      style="-fx-background-color:white;-fx-background-radius:14;">
+    <HBox style="-fx-padding:16 24 0 24;" alignment="CENTER_LEFT">
+        <Button text="← Retour au portefeuille"
+                onAction="#onRetour"
+                style="-fx-background-color:transparent;-fx-text-fill:#1e40af;
+                   -fx-font-size:12px;-fx-cursor:hand;-fx-underline:true;
+                   -fx-border-color:transparent;"/>
+    </HBox>
+    <TabPane tabClosingPolicy="UNAVAILABLE"
+             style="-fx-tab-min-width:160px;">
+
+        <!-- ══════════════════════════════════════════════ -->
+        <!-- ONGLET IMPORT                                  -->
+        <!-- ══════════════════════════════════════════════ -->
+        <Tab text="📥  Importer positions">
+            <VBox spacing="20"
+                  style="-fx-padding:28 24 24 24;">
+
+                <!-- Explication -->
+                <VBox spacing="6"
+                      style="-fx-background-color:#f0fdf4;-fx-border-color:#bbf7d0;
+                             -fx-border-radius:8;-fx-background-radius:8;-fx-padding:14;">
+                    <Label text="Import depuis le fichier Excel de la banque"
+                           style="-fx-font-weight:700;-fx-font-size:13px;-fx-text-fill:#166534;"/>
+                    <Label text="Colonnes utilisées : TITRES DE PLACEMENT, QTÉ, CMP, MONTANT INVESTI, PROVISIONS"
+                           style="-fx-font-size:11px;-fx-text-fill:#166534;" wrapText="true"/>
+                    <Label text="Colonnes ignorées : COURS MARCHÉ, VALORISATION, RÉSULTATS (recalculés automatiquement)"
+                           style="-fx-font-size:11px;-fx-text-fill:#4ade80;" wrapText="true"/>
+                </VBox>
+
+                <!-- Fichier CSV -->
+                <VBox spacing="8">
+                    <Label text="Fichier CSV (export Excel de la banque)"
+                           style="-fx-font-weight:700;-fx-font-size:12px;-fx-text-fill:#374151;"/>
+                    <HBox spacing="10" alignment="CENTER_LEFT">
+                        <TextField fx:id="tfCheminImport"
+                                   promptText="Aucun fichier sélectionné..."
+                                   prefHeight="40" HBox.hgrow="ALWAYS" editable="false"
+                                   style="-fx-background-color:#f9fafb;-fx-border-color:#e5e7eb;
+                                          -fx-border-radius:8;-fx-background-radius:8;
+                                          -fx-padding:0 10;-fx-font-size:12px;"/>
+                        <Button text="Parcourir..."
+                                onAction="#onParcourirImport" prefHeight="40"
+                                style="-fx-background-color:#eff6ff;-fx-text-fill:#1e40af;
+                                       -fx-font-weight:700;-fx-font-size:12px;
+                                       -fx-background-radius:8;-fx-cursor:hand;-fx-padding:0 16;"/>
+                    </HBox>
+                </VBox>
+
+                <!-- Option création auto -->
+                <CheckBox fx:id="cbCreerActions"
+                          text="Créer automatiquement les actions inconnues"
+                          selected="true"
+                          style="-fx-font-size:12px;-fx-text-fill:#374151;"/>
+
+                <!-- Bouton -->
+                <Button fx:id="btnImporter"
+                        text="⬆  Importer les positions"
+                        onAction="#onImporter"
+                        prefHeight="44" maxWidth="Infinity"
+                        style="-fx-background-color:#1b5e20;-fx-text-fill:white;
+                               -fx-font-size:13px;-fx-font-weight:700;
+                               -fx-background-radius:8;-fx-cursor:hand;"/>
+
+                <ProgressBar fx:id="progressImport"
+                             maxWidth="Infinity" progress="0"
+                             visible="false"
+                             style="-fx-accent:#1b5e20;"/>
+
+                <!-- Résultat -->
+                <VBox fx:id="boxResultatImport" spacing="8" visible="false">
+                    <Label fx:id="lblResultatImport" wrapText="true"
+                           style="-fx-font-size:13px;-fx-font-weight:700;"/>
+                    <TextArea fx:id="taDetailsImport"
+                              prefRowCount="8" editable="false" wrapText="true"
+                              style="-fx-font-size:11px;-fx-font-family:monospace;
+                                     -fx-background-color:#f9fafb;-fx-border-color:#e5e7eb;
+                                     -fx-border-radius:8;-fx-background-radius:8;"/>
+                </VBox>
+
+                <Label fx:id="lblErreurImport" text="" wrapText="true"
+                       style="-fx-text-fill:#dc2626;-fx-font-size:12px;"/>
+            </VBox>
+        </Tab>
+
+        <!-- ══════════════════════════════════════════════ -->
+        <!-- ONGLET EXPORT                                  -->
+        <!-- ══════════════════════════════════════════════ -->
+        <Tab text="📤  Exporter données">
+            <VBox spacing="20"
+                  style="-fx-padding:28 24 24 24;">
+
+                <!-- Explication -->
+                <VBox spacing="6"
+                      style="-fx-background-color:#eff6ff;-fx-border-color:#bfdbfe;
+                             -fx-border-radius:8;-fx-background-radius:8;-fx-padding:14;">
+                    <Label text="Exportez vos données à tout moment"
+                           style="-fx-font-weight:700;-fx-font-size:13px;-fx-text-fill:#1e40af;"/>
+                    <Label text="Format CSV compatible avec Excel et réimportable dans BourseFlow.
+Vous n'êtes jamais prisonnier de l'outil."
+                           style="-fx-font-size:11px;-fx-text-fill:#1e40af;" wrapText="true"/>
+                </VBox>
+
+                <!-- Type d'export -->
+                <VBox spacing="10">
+                    <Label text="Que voulez-vous exporter ?"
+                           style="-fx-font-weight:700;-fx-font-size:12px;-fx-text-fill:#374151;"/>
+                    <fx:define>
+                    <ToggleGroup fx:id="tgExport"/>
+                    </fx:define>
+                    <RadioButton fx:id="rbExportPortefeuille"
+                                 text="Positions actuelles du portefeuille"
+                                 selected="true"
+                                 style="-fx-font-size:12px;"/>
+                    <RadioButton fx:id="rbExportTransactions"
+                                 text="Historique des transactions"
+                                 style="-fx-font-size:12px;"
+                                 onAction="#onExporter"/>
+                    <RadioButton fx:id="rbExportComplet"
+                                 text="Backup complet (portefeuille + transactions + dividendes)"
+                                 style="-fx-font-size:12px;"/>
+                </VBox>
+
+                <!-- Plage de dates (visible si transactions) -->
+                <HBox fx:id="boxDateRange" spacing="16" alignment="CENTER_LEFT">
+                    <VBox spacing="4">
+                        <Label text="Du" style="-fx-font-size:12px;-fx-text-fill:#374151;"/>
+                        <DatePicker fx:id="dpDebut" prefWidth="150"/>
+                    </VBox>
+                    <VBox spacing="4">
+                        <Label text="Au" style="-fx-font-size:12px;-fx-text-fill:#374151;"/>
+                        <DatePicker fx:id="dpFin" prefWidth="150"/>
+                    </VBox>
+                </HBox>
+
+                <!-- Dossier de destination -->
+                <VBox spacing="8">
+                    <Label text="Dossier de destination"
+                           style="-fx-font-weight:700;-fx-font-size:12px;-fx-text-fill:#374151;"/>
+                    <HBox spacing="10" alignment="CENTER_LEFT">
+                        <TextField fx:id="tfDossierExport"
+                                   promptText="Sélectionner un dossier..."
+                                   prefHeight="40" HBox.hgrow="ALWAYS" editable="false"
+                                   style="-fx-background-color:#f9fafb;-fx-border-color:#e5e7eb;
+                                          -fx-border-radius:8;-fx-background-radius:8;
+                                          -fx-padding:0 10;-fx-font-size:12px;"/>
+                        <Button text="Parcourir..."
+                                onAction="#onParcourirExport" prefHeight="40"
+                                style="-fx-background-color:#eff6ff;-fx-text-fill:#1e40af;
+                                       -fx-font-weight:700;-fx-font-size:12px;
+                                       -fx-background-radius:8;-fx-cursor:hand;-fx-padding:0 16;"/>
+                    </HBox>
+                </VBox>
+
+                <!-- Bouton -->
+                <Button fx:id="btnExporter"
+                        text="📤  Exporter"
+                        onAction="#onExporter"
+                        prefHeight="44" maxWidth="Infinity"
+                        style="-fx-background-color:#1e40af;-fx-text-fill:white;
+                               -fx-font-size:13px;-fx-font-weight:700;
+                               -fx-background-radius:8;-fx-cursor:hand;"/>
+
+                <Label fx:id="lblResultatExport" text="" wrapText="true"
+                       style="-fx-font-size:13px;-fx-font-weight:700;"/>
+                <Label fx:id="lblErreurExport" text="" wrapText="true"
+                       style="-fx-text-fill:#dc2626;-fx-font-size:12px;"/>
+            </VBox>
+        </Tab>
+    </TabPane>
+
+</VBox>
