@@ -42,7 +42,8 @@ import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
-
+import java.time.temporal.ChronoUnit;
+import javafx.scene.text.TextAlignment;
 
 public class MainDashboardController {
 
@@ -57,6 +58,7 @@ public class MainDashboardController {
     private List<Double> comparaisonSeriePf     = new ArrayList<>();
     private List<Double> comparaisonSerieIndice = new ArrayList<>();
     private List<String> comparaisonLabels      = new ArrayList<>();
+    private List<LocalDate> comparaisonDates = new ArrayList<>();
     private boolean      comparaisonListenersInstalles = false;
     // ── Nouveaux widgets dashboard ────────────────
     @FXML private VBox      boxComparaisonVide;
@@ -78,7 +80,7 @@ public class MainDashboardController {
     // ── User info ─────────────────────────────────
     @FXML private Label lblNomUtilisateur;
     @FXML private Label lblRole;
-
+    @FXML private Label lblKpiValeurPeriode;
     // ── Content area ──────────────────────────────
     @FXML private StackPane contentArea;
     @FXML private VBox      sidebarContainer;
@@ -136,6 +138,33 @@ public class MainDashboardController {
     private final ServiceTransaction  serviceTransaction  = new ServiceTransaction();
     private final ServicePrixMarche   servicePrixMarche   = new ServicePrixMarche();
 
+    // ── Analyse sous la courbe ─────────────────────
+    @FXML private VBox  boxAnalyse;
+    @FXML private Label lblAnalyseVerdict;
+    @FXML private Label lblAnalyseResume;
+    @FXML private VBox  boxAnalysePoints;
+
+    // ── Survol de la courbe ────────────────────────
+    private List<Point2D> derniersPtsPf     = List.of();
+    private List<Point2D> derniersPtsIndice = List.of();
+    private int  indexSurvol = -1;
+    private VBox bulleSurvol;
+
+    // ── Concentration (rempli par buildTop10Positions) ─
+    private String titrePrincipal;
+    private double poidsPrincipal;
+
+    private static final DateTimeFormatter FMT_JJMM   = DateTimeFormatter.ofPattern("dd/MM");
+    private static final DateTimeFormatter FMT_JJMMAA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    /** Séries de la courbe + perfs — source unique pour la courbe ET les KPI TWR/Benchmark. */
+    private record SerieComparaison(List<Double> indexPf, List<Double> indexIndice,
+                                    List<String> labels, List<LocalDate> dates) {
+        boolean exploitable() { return indexPf.size() >= 2; }
+        double perfPf()       { return indexPf.get(indexPf.size() - 1) - 100; }
+        double perfIndice()   { return indexIndice.get(indexIndice.size() - 1) - 100; }
+    }
+
+    private SerieComparaison serieComparaison;
     // ══════════════════════════════════════════════
     // Lifecycle
     // ══════════════════════════════════════════════
@@ -160,7 +189,85 @@ public class MainDashboardController {
             btnClotureJournee.setManaged(false);
         }
     }
+    /**
+     * Indice portefeuille en TWR chaîné (neutralise achats/ventes) et Tunindex,
+     * tous deux base 100 au premier jour où les deux valeurs existent.
+     */
+    private SerieComparaison calculerSerieComparaison() throws SQLException {
+        Services.ServiceIndiceHistorique serviceIndice    = new Services.ServiceIndiceHistorique();
+        Services.ServiceCoursHistorique  serviceCoursHist = new Services.ServiceCoursHistorique();
 
+        LocalDate debutAnnee = LocalDate.of(LocalDate.now().getYear(), 1, 1);
+        List<Entities.IndiceHistorique> histo = serviceIndice.getHistoriqueDepuis(debutAnnee);
+
+        // ── Flux nets par jour : achat = argent entré (+), vente = argent sorti (−)
+        TreeMap<LocalDate, Double> fluxParJour = new TreeMap<>();
+        for (Transaction t : serviceTransaction.getAll()) {
+            Object d = t.getDateTransaction();
+            if (d == null) continue;
+            LocalDate jour = (d instanceof java.time.LocalDateTime ldt) ? ldt.toLocalDate() : (LocalDate) d;
+            double montant = t.getMontantTotal();
+            fluxParJour.merge(jour, t.isAchat() ? montant : -montant, Double::sum);
+        }
+
+        List<Double>    indexPf     = new ArrayList<>();
+        List<Double>    indexIndice = new ArrayList<>();
+        List<String>    labels      = new ArrayList<>();
+        List<LocalDate> dates       = new ArrayList<>();
+        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("MMM", Locale.FRENCH);
+
+        double    niveauPf     = 100;
+        double    baseIndice   = 0;
+        double    valeurVeille = 0;
+        LocalDate dateVeille   = null;
+
+        for (Entities.IndiceHistorique ih : histo) {
+            LocalDate date        = ih.getDateCours();
+            double    valeurIndice = ih.getValeur();
+            double    valeurPf     = serviceCoursHist.getValeurPortefeuilleADate(date, servicePortefeuille);
+
+            if (valeurIndice <= 0 || valeurPf <= 0) {
+                System.out.println("[Courbe] jour ignoré " + date + " (indice=" + valeurIndice + ", pf=" + valeurPf + ")");
+                continue;   // dateVeille inchangée : ses flux seront rattachés au prochain jour valide
+            }
+
+            if (dateVeille == null) {
+                baseIndice = valeurIndice;   // jour de base : les deux séries à 100
+            } else {
+                double flux = fluxParJour.subMap(dateVeille, false, date, true)
+                        .values().stream().mapToDouble(Double::doubleValue).sum();
+                double rendement = (valeurPf - flux) / valeurVeille;
+
+                // Garde-fou : la BVMT plafonne les variations quotidiennes bien en
+                // dessous de 20 %. Au-delà, c'est une anomalie de données
+                // (position entrée sans transaction, snapshot incomplet…).
+                if (rendement > 0.8 && rendement < 1.2) {
+                    niveauPf *= rendement;
+                } else {
+                    System.out.printf("[Courbe] rendement aberrant ignoré le %s : %.4f "
+                                    + "(valeur=%.3f, veille=%.3f, flux=%.3f)%n",
+                            date, rendement, valeurPf, valeurVeille, flux);
+                }
+            }
+
+            indexPf.add(niveauPf);
+            indexIndice.add(valeurIndice / baseIndice * 100);
+            labels.add(date.format(fmt));
+            dates.add(date);
+
+            valeurVeille = valeurPf;
+            dateVeille   = date;
+        }
+
+        System.out.println("[Courbe] " + histo.size() + " jours Tunindex → " + indexPf.size() + " points");
+        return new SerieComparaison(indexPf, indexIndice, labels, dates);
+    }
+
+    private static LocalDate dateDe(Transaction t) {
+        Object d = t.getDateTransaction();
+        if (d == null) return null;
+        return (d instanceof java.time.LocalDateTime ldt) ? ldt.toLocalDate() : (LocalDate) d;
+    }
 
     /**
      * Cloture de la journee — declenche explicitement toutes les captures
@@ -179,6 +286,36 @@ public class MainDashboardController {
         } else {
             demanderCloture(aujourdhui);
         }
+    }
+    private record PlJour(double montant, double pct, LocalDate dateRef) {}
+
+    /**
+     * P/L depuis la dernière clôture antérieure à aujourd'hui, flux neutralisés :
+     * acheter ou vendre dans la journée ne crée pas de faux gain ni de fausse perte.
+     */
+    private PlJour calculerPlJour(double valeurActuelle) throws SQLException {
+        Services.ServiceCoursHistorique sch = new Services.ServiceCoursHistorique();
+        LocalDate aujourdhui = LocalDate.now();
+
+        LocalDate dateRef = sch.getDatesCloturees().stream()
+                .filter(d -> d.isBefore(aujourdhui))
+                .max(Comparator.naturalOrder())
+                .orElse(null);
+        if (dateRef == null) return null;
+
+        double valeurRef = sch.getValeurPortefeuilleADate(dateRef, servicePortefeuille);
+        if (valeurRef <= 0) return null;
+
+        double flux = 0;
+        for (Transaction t : serviceTransaction.getAll()) {
+            LocalDate jour = dateDe(t);
+            if (jour != null && jour.isAfter(dateRef)) {
+                flux += t.isAchat() ? t.getMontantTotal() : -t.getMontantTotal();
+            }
+        }
+
+        double pl = valeurActuelle - flux - valeurRef;
+        return new PlJour(pl, pl / valeurRef * 100, dateRef);
     }
 
     private void demanderCloture(LocalDate date) {
@@ -405,6 +542,8 @@ public class MainDashboardController {
         if (totalValorisation <= 0) return;
 
         lignes.sort(Comparator.comparingDouble(LignePosition::valorisation).reversed());
+        titrePrincipal = lignes.get(0).symbole();
+        poidsPrincipal = lignes.get(0).valorisation() / totalValorisation * 100;
 
         // En-tete
         boxTop10.getChildren().add(construireLigneTop10(
@@ -544,10 +683,8 @@ public class MainDashboardController {
                 "-fx-background-radius:12;-fx-graphic-text-gap:12;" +
                 "-fx-border-color:#a9dbb8;-fx-border-width:1;-fx-border-radius:12;";
 
-        Button[] allBtns = {btnDashboard, btnActions, btnPortefeuille,
-                btnTransactions, btnStatistiques, btnPrediction,
-                btnImportExport, btnUtilisateurs};
-
+        Button[] allBtns = {btnDashboard, btnActions, btnPortefeuille, btnHistorique,
+                btnTransactions, btnStatistiques, btnPrediction, btnImportExport};
         for (Button b : allBtns) {
             if (b != null) b.setStyle(styleInactive);
         }
@@ -731,6 +868,26 @@ public class MainDashboardController {
                     .mapToDouble(p -> p.getQuantite() * resoudreCoursPourGauge(p, coursMap))
                     .sum();
             lblKpiValeur.setText(FormatUtil.montant(valeurActuelle) + " TND");
+            // ── 1 bis. P/L du jour — isolé : une erreur ici ne doit jamais bloquer les autres KPI
+            try {
+                PlJour plJour = calculerPlJour(valeurActuelle);
+                if (plJour == null) {
+                    lblKpiValeurVar.setText("");
+                    lblKpiValeurPeriode.setText("Aucune clôture de référence");
+                } else {
+                    String fleche = plJour.montant() >= 0 ? "▲ " : "▼ ";
+                    lblKpiValeurVar.setText(fleche + FormatUtil.montantSigne(plJour.montant())
+                            + " TND (" + String.format("%+.2f%%", plJour.pct()) + ")");
+                    lblKpiValeurVar.setStyle(styleVariation(plJour.montant()));
+                    lblKpiValeurPeriode.setText("vs clôture du "
+                            + plJour.dateRef().format(DateTimeFormatter.ofPattern("dd/MM")));
+                }
+            } catch (Exception e) {
+                System.err.println("[P/L jour] échec du calcul :");
+                e.printStackTrace();
+                lblKpiValeurVar.setText("");
+                if (lblKpiValeurPeriode != null) lblKpiValeurPeriode.setText("P/L indisponible");
+            }
 
             // ── 2. Plus-value latente ────────────────────────────────────
             double totalInvesti = positions.stream()
@@ -782,65 +939,37 @@ public class MainDashboardController {
         if (lblKpiTwr == null || lblKpiBenchmark == null) return;
 
         try {
-            Services.ServiceIndiceHistorique serviceIndice = new Services.ServiceIndiceHistorique();
-            Services.ServiceCoursHistorique  serviceCoursHist = new Services.ServiceCoursHistorique();
-
-            // Fenetre = depuis le debut de l'annee (YTD)
-            LocalDate debutAnnee = LocalDate.of(LocalDate.now().getYear(), 1, 1);
-            List<Entities.IndiceHistorique> histo = serviceIndice.getHistoriqueDepuis(debutAnnee);
-
-            if (histo.size() < 2) {
-                lblKpiTwr.setText("—");
-                lblKpiTwrDetail.setText("Historique insuffisant");
-                lblKpiBenchmark.setText("—");
-                lblKpiBenchmarkEcart.setText("");
-                return;
-            }
-
-            // ── TWR portefeuille par chainage des rendements quotidiens ──
-            double facteurCumule = 1.0;
-            Double valeurPrecedente = null;
-
-            for (Entities.IndiceHistorique ih : histo) {
-                double valeurJour = serviceCoursHist.getValeurPortefeuilleADate(
-                        ih.getDateCours(), servicePortefeuille);
-                if (valeurPrecedente != null && valeurPrecedente > 0) {
-                    double rendementJour = valeurJour / valeurPrecedente;
-                    // Ignore les variations quotidiennes aberrantes (> ±20%) — elles
-                    // proviennent de trous dans cours_historique ou l'app retombe sur
-                    // le PMA en fallback, pas d'un vrai mouvement de marche.
-                    if (rendementJour > 0.8 && rendementJour < 1.2) {
-                        facteurCumule *= rendementJour;
-                    }
-                }
-                valeurPrecedente = valeurJour;
-            }
-            double twr = (facteurCumule - 1) * 100;
-
-            // ── Performance du Tunindex sur la meme periode ─────────────
-            double indiceDebut = histo.get(0).getValeur();
-            double indiceFin   = histo.get(histo.size() - 1).getValeur();
-            double perfIndice  = indiceDebut > 0 ? ((indiceFin - indiceDebut) / indiceDebut) * 100 : 0;
-
-            // TWR
-            lblKpiTwr.setText(String.format("%+.1f%%", twr));
-            lblKpiTwr.setStyle("-fx-font-size:22px;-fx-font-weight:800;-fx-text-fill:"
-                    + (twr >= 0 ? "#16A34A" : "#DC2626") + ";-fx-font-family:'Segoe UI';");
-            lblKpiTwrDetail.setText("YTD");
-
-// Benchmark
-            lblKpiBenchmark.setText(String.format("%+.1f%%", perfIndice));
-            lblKpiBenchmark.setStyle("-fx-font-size:22px;-fx-font-weight:800;-fx-text-fill:"
-                    + (perfIndice >= 0 ? "#16A34A" : "#DC2626") + ";-fx-font-family:'Segoe UI';");
-            double ecart = twr - perfIndice;
-            lblKpiBenchmarkEcart.setText(formatVariation(ecart) + " vs benchmark");
-            lblKpiBenchmarkEcart.setStyle(styleVariation(ecart));
-
+            serieComparaison = calculerSerieComparaison();
         } catch (SQLException e) {
             e.printStackTrace();
+            serieComparaison = null;
         }
-    }
 
+        if (serieComparaison == null || !serieComparaison.exploitable()) {
+            lblKpiTwr.setText("—");
+            lblKpiTwrDetail.setText("Historique insuffisant");
+            lblKpiBenchmark.setText("—");
+            lblKpiBenchmarkEcart.setText("");
+            return;
+        }
+
+        double twr        = serieComparaison.perfPf();
+        double perfIndice = serieComparaison.perfIndice();
+        String depuis     = "depuis le " + serieComparaison.dates().get(0)
+                .format(DateTimeFormatter.ofPattern("dd/MM"));
+
+        lblKpiTwr.setText(String.format("%+.1f%%", twr));
+        lblKpiTwr.setStyle("-fx-font-size:22px;-fx-font-weight:800;-fx-text-fill:"
+                + (twr >= 0 ? "#16A34A" : "#DC2626") + ";-fx-font-family:'Segoe UI';");
+        lblKpiTwrDetail.setText(depuis);
+
+        lblKpiBenchmark.setText(String.format("%+.1f%%", perfIndice));
+        lblKpiBenchmark.setStyle("-fx-font-size:22px;-fx-font-weight:800;-fx-text-fill:"
+                + (perfIndice >= 0 ? "#16A34A" : "#DC2626") + ";-fx-font-family:'Segoe UI';");
+        double ecart = twr - perfIndice;
+        lblKpiBenchmarkEcart.setText(formatVariation(ecart) + " vs benchmark");
+        lblKpiBenchmarkEcart.setStyle(styleVariation(ecart));
+    }
     /**
      * Formate une variation en pourcentage avec le triangle directionnel de
      * la maquette (▲ hausse / ▼ baisse) et la couleur correspondante.
@@ -1200,96 +1329,89 @@ public class MainDashboardController {
         }
     }
 
-    // ── 4. Comparaison Portefeuille vs Tunindex ────
-
     private void buildComparaisonChart() {
         if (canvasComparaison == null || stackComparaison == null) return;
-        try {
-            Services.ServiceIndiceHistorique serviceIndice = new Services.ServiceIndiceHistorique();
-            Services.ServiceCoursHistorique  serviceCoursHist = new Services.ServiceCoursHistorique();
+        installerRedimensionnementCourbe();
+        indexSurvol = -1;
+        if (bulleSurvol != null) bulleSurvol.setVisible(false);
 
-            // Fenetre YTD — depuis le 1er janvier de l'annee en cours, comme
-            // les KPI du haut (coherence de periode sur tout le dashboard).
-            LocalDate debutAnnee = LocalDate.of(LocalDate.now().getYear(), 1, 1);
-            List<Entities.IndiceHistorique> histoIndice = serviceIndice.getHistoriqueDepuis(debutAnnee);
-
-            if (histoIndice.size() < 2) {
-                canvasComparaison.setVisible(false);
-                if (boxComparaisonVide != null) {
-                    boxComparaisonVide.setVisible(true);
-                    if (lblComparaisonVideDetail != null) {
-                        lblComparaisonVideDetail.setText(
-                                FormatUtil.entier(histoIndice.size()) + " jour(s) capturé(s) depuis "
-                                        + "le début de l'année — la courbe apparaîtra après "
-                                        + "quelques jours d'utilisation.");
-                    }
-                }
+        // Normalement déjà calculée par loadSummaryCards() juste avant
+        if (serieComparaison == null) {
+            try {
+                serieComparaison = calculerSerieComparaison();
+            } catch (SQLException e) {
+                e.printStackTrace();
                 return;
             }
-
-            canvasComparaison.setVisible(true);
-            if (boxComparaisonVide != null) boxComparaisonVide.setVisible(false);
-
-            double indiceBase = histoIndice.get(0).getValeur();
-            Double valeurPfBase = null;
-
-            List<Double> indexPf = new ArrayList<>();
-            List<Double> indexIndice = new ArrayList<>();
-            List<String> labels = new ArrayList<>();
-            DateTimeFormatter fmt = DateTimeFormatter.ofPattern("MMM", Locale.FRENCH);
-
-            for (Entities.IndiceHistorique ih : histoIndice) {
-                double valeurPf = serviceCoursHist.getValeurPortefeuilleADate(
-                        ih.getDateCours(), servicePortefeuille);
-                if (valeurPfBase == null) valeurPfBase = valeurPf;
-                if (valeurPfBase == 0) continue;
-
-                indexPf.add((valeurPf / valeurPfBase) * 100);
-                indexIndice.add((ih.getValeur() / indiceBase) * 100);
-                labels.add(ih.getDateCours().format(fmt));
-            }
-
-            // Stocke les series pour permettre le redessin au resize
-            comparaisonSeriePf     = indexPf;
-            comparaisonSerieIndice = indexIndice;
-            comparaisonLabels      = labels;
-
-            // Le Canvas ne se redimensionne pas automatiquement — on lie sa
-            // taille au conteneur et on installe UNE SEULE FOIS les listeners
-            // de redessin (sinon ils s'empilent a chaque rechargement du
-            // dashboard et provoquent des redessins multiples redondants).
-            if (!comparaisonListenersInstalles) {
-                canvasComparaison.widthProperty().bind(stackComparaison.widthProperty());
-                canvasComparaison.heightProperty().bind(stackComparaison.heightProperty());
-
-                // Clip du conteneur — un Canvas dessine sans limite de bordure
-                // (contrairement aux noeuds JavaFX classiques), donc tout trace qui
-                // depasse les dimensions calculees sortirait visuellement de la
-                // carte. Le clip garantit que rien ne deborde, meme pendant les
-                // quelques frames ou les dimensions ne sont pas encore synchronisees.
-                javafx.scene.shape.Rectangle clip = new javafx.scene.shape.Rectangle();
-                clip.widthProperty().bind(stackComparaison.widthProperty());
-                clip.heightProperty().bind(stackComparaison.heightProperty());
-                stackComparaison.setClip(clip);
-
-                canvasComparaison.widthProperty().addListener((o, ov, nv) ->
-                        dessinerCourbeComparaison(comparaisonSeriePf, comparaisonSerieIndice, comparaisonLabels));
-                canvasComparaison.heightProperty().addListener((o, ov, nv) ->
-                        dessinerCourbeComparaison(comparaisonSeriePf, comparaisonSerieIndice, comparaisonLabels));
-
-                comparaisonListenersInstalles = true;
-            }
-
-            dessinerCourbeComparaison(indexPf, indexIndice, labels);
-
-        } catch (SQLException e) {
-            e.printStackTrace();
         }
+
+        comparaisonSeriePf     = serieComparaison.indexPf();
+        comparaisonSerieIndice = serieComparaison.indexIndice();
+        comparaisonLabels      = serieComparaison.labels();
+        comparaisonDates = serieComparaison.dates();
+
+        if (!serieComparaison.exploitable()) {
+            canvasComparaison.getGraphicsContext2D().clearRect(0, 0,
+                    canvasComparaison.getWidth(), canvasComparaison.getHeight());
+            canvasComparaison.setVisible(false);
+            if (boxComparaisonVide != null) boxComparaisonVide.setVisible(true);
+            if (lblComparaisonVideDetail != null) {
+                lblComparaisonVideDetail.setText(FormatUtil.entier(comparaisonSeriePf.size())
+                        + " journée(s) exploitable(s) — il en faut au moins 2 avec positions et Tunindex.");
+            }
+            if (boxAnalyse != null) { boxAnalyse.setVisible(false); boxAnalyse.setManaged(false); }
+            return;
+        }
+
+        canvasComparaison.setVisible(true);
+        if (boxComparaisonVide != null) boxComparaisonVide.setVisible(false);
+        if (boxAnalyse != null) { boxAnalyse.setVisible(true); boxAnalyse.setManaged(true); }
+        construireAnalyse(serieComparaison);
+        javafx.application.Platform.runLater(this::redessinerComparaison);
     }
-    private void dessinerCourbeComparaison(List<Double> seriePf, List<Double> serieIndice, List<String> labels) {
+    private void redessinerComparaison() {
+        dessinerCourbeComparaison(comparaisonSeriePf, comparaisonSerieIndice, comparaisonDates);
+    }
+
+    private void installerRedimensionnementCourbe() {
+        if (comparaisonListenersInstalles) return;
+
+        // Non géré par le StackPane : sinon la taille préférée du stack dépend
+        // du canvas, et la liaison canvas ↔ stack forme une boucle (le canvas
+        // peut grandir mais ne rétrécit plus jamais).
+        canvasComparaison.setManaged(false);
+        canvasComparaison.widthProperty().bind(stackComparaison.widthProperty());
+        canvasComparaison.heightProperty().bind(stackComparaison.heightProperty());
+
+        javafx.scene.shape.Rectangle clip = new javafx.scene.shape.Rectangle();
+        clip.widthProperty().bind(stackComparaison.widthProperty());
+        clip.heightProperty().bind(stackComparaison.heightProperty());
+        stackComparaison.setClip(clip);
+
+        canvasComparaison.widthProperty().addListener((o, a, b) -> redessinerComparaison());
+        canvasComparaison.heightProperty().addListener((o, a, b) -> redessinerComparaison());
+// Bulle de survol : superposée au canvas, transparente à la souris
+        bulleSurvol = new VBox(3);
+        bulleSurvol.setManaged(false);
+        bulleSurvol.setMouseTransparent(true);
+        bulleSurvol.setVisible(false);
+        bulleSurvol.setPrefWidth(250);
+        bulleSurvol.setStyle("-fx-background-color:white;-fx-background-radius:8;"
+                + "-fx-border-color:#E5E8F2;-fx-border-radius:8;-fx-padding:10 12;"
+                + "-fx-effect:dropshadow(gaussian,rgba(30,42,120,0.18),12,0,0,3);");
+        stackComparaison.getChildren().add(bulleSurvol);
+
+        canvasComparaison.setOnMouseMoved(e -> gererSurvol(e.getX()));
+        canvasComparaison.setOnMouseExited(e -> masquerSurvol());
+        comparaisonListenersInstalles = true;
+    }
+
+
+    private void dessinerCourbeComparaison(List<Double> seriePf, List<Double> serieIndice, List<LocalDate> dates) {
         double w = canvasComparaison.getWidth();
         double h = canvasComparaison.getHeight();
         if (w <= 0 || h <= 0 || seriePf.size() < 2) return;
+        if (serieIndice.size() != seriePf.size() || dates.size() != seriePf.size()) return;
 
         GraphicsContext gc = canvasComparaison.getGraphicsContext2D();
         gc.clearRect(0, 0, w, h);
@@ -1323,6 +1445,14 @@ public class MainDashboardController {
             double y = margeHaut + hauteurUtile * i / 4.0;
             gc.strokeLine(margeGauche, y, w - margeDroite, y);
         }
+        // Ligne de référence base 100 — au-dessus = gain, en dessous = perte
+        if (100 > minVal && 100 < maxVal) {
+            double y100 = margeHaut + hauteurUtile * (1 - (100 - minVal) / amplitude);
+            gc.setStroke(Color.web("#C9CEE0"));
+            gc.setLineDashes(4, 4);
+            gc.strokeLine(margeGauche, y100, w - margeDroite, y100);
+            gc.setLineDashes(null);
+        }
 
         // Labels Y (base 100)
         gc.setFill(Color.web("#B0B6C9"));
@@ -1333,21 +1463,41 @@ public class MainDashboardController {
             gc.fillText(String.format("%.0f", valeur), 4, y + 3.5);
         }
 
-        // Labels X — un par mois, sans repetition
-        String moisPrecedent = null;
-        for (int i = 0; i < labels.size(); i++) {
-            String mois = labels.get(i);
-            if (mois.equals(moisPrecedent)) continue;
-            moisPrecedent = mois;
-            double x = margeGauche + largeurUtile * i / (double) (labels.size() - 1);
-            String affichage = mois.substring(0, 1).toUpperCase() + mois.substring(1);
-            gc.fillText(affichage, x - 10, h - 8);
-        }
+        // ── Axe X temporel : un repère au 1er de chaque mois ─────────────
+        LocalDate debut = dates.get(0);
+        LocalDate fin   = dates.get(dates.size() - 1);
+        long totalJours = ChronoUnit.DAYS.between(debut, fin);
+        DateTimeFormatter fmtMois = DateTimeFormatter.ofPattern("MMM", Locale.FRENCH);
 
-        List<Point2D> ptsPf = convertirEnPoints(seriePf, margeGauche, margeHaut,
+        gc.setTextAlign(TextAlignment.CENTER);
+        boolean auMoinsUnMois = false;
+        for (LocalDate m = debut.withDayOfMonth(1).plusMonths(1); !m.isAfter(fin); m = m.plusMonths(1)) {
+            double x = xPourDate(m, debut, totalJours, margeGauche, largeurUtile);
+
+            // Trait vertical discret au changement de mois
+            gc.setStroke(Color.web("#F0F2F9"));
+            gc.setLineWidth(1);
+            gc.strokeLine(x, margeHaut, x, h - margeBas);
+
+            String txt = m.format(fmtMois);
+            gc.setFill(Color.web("#B0B6C9"));
+            gc.fillText(txt.substring(0, 1).toUpperCase() + txt.substring(1), x, h - 8);
+            auMoinsUnMois = true;
+        }
+// Période de moins d'un mois : on affiche simplement les dates de début et de fin
+        if (!auMoinsUnMois) {
+            DateTimeFormatter fmtJour = DateTimeFormatter.ofPattern("dd/MM");
+            gc.setFill(Color.web("#B0B6C9"));
+            gc.fillText(debut.format(fmtJour), margeGauche, h - 8);
+            gc.fillText(fin.format(fmtJour), margeGauche + largeurUtile, h - 8);
+        }
+        gc.setTextAlign(TextAlignment.LEFT);   // indispensable : les pastilles et l'axe Y s'alignent à gauche
+        List<Point2D> ptsPf = convertirEnPoints(seriePf, dates, margeGauche, margeHaut,
                 largeurUtile, hauteurUtile, minVal, amplitude);
-        List<Point2D> ptsIndice = convertirEnPoints(serieIndice, margeGauche, margeHaut,
+        List<Point2D> ptsIndice = convertirEnPoints(serieIndice, dates, margeGauche, margeHaut,
                 largeurUtile, hauteurUtile, minVal, amplitude);
+        derniersPtsPf     = ptsPf;
+        derniersPtsIndice = ptsIndice;
 
         dessinerCourbeLisse(gc, ptsIndice, Color.web("#3B4BC8"), 2.2);
         dessinerCourbeLisse(gc, ptsPf, Color.web("#1E2A78"), 2.6);
@@ -1362,6 +1512,213 @@ public class MainDashboardController {
                     perfPf, Color.web("#1E2A78"), w - margeDroite);
             dessinerPastillePerf(gc, ptsIndice.get(ptsIndice.size() - 1),
                     perfIndice, Color.web("#3B4BC8"), w - margeDroite);
+        }
+        // Repère de survol : ligne verticale + point sur chaque courbe
+        if (indexSurvol >= 0 && indexSurvol < ptsPf.size()) {
+            Point2D a = ptsPf.get(indexSurvol);
+            Point2D b = ptsIndice.get(indexSurvol);
+            gc.setStroke(Color.web("#C9CEE0"));
+            gc.setLineWidth(1);
+            gc.setLineDashes(3, 3);
+            gc.strokeLine(a.getX(), margeHaut, a.getX(), h - margeBas);
+            gc.setLineDashes(null);
+            dessinerPointSurvol(gc, b, Color.web("#3B4BC8"));
+            dessinerPointSurvol(gc, a, Color.web("#1E2A78"));
+        }
+    }
+    private void dessinerPointSurvol(GraphicsContext gc, Point2D p, Color couleur) {
+        gc.setFill(Color.WHITE);
+        gc.fillOval(p.getX() - 5, p.getY() - 5, 10, 10);
+        gc.setStroke(couleur);
+        gc.setLineWidth(2.5);
+        gc.strokeOval(p.getX() - 5, p.getY() - 5, 10, 10);
+    }
+
+    /** Accroche le survol à la clôture la plus proche horizontalement du curseur. */
+    private void gererSurvol(double mx) {
+        if (derniersPtsPf.size() < 2) return;
+
+        int meilleur = -1;
+        double distMin = Double.MAX_VALUE;
+        for (int i = 0; i < derniersPtsPf.size(); i++) {
+            double d = Math.abs(derniersPtsPf.get(i).getX() - mx);
+            if (d < distMin) { distMin = d; meilleur = i; }
+        }
+        if (distMin > 40) { masquerSurvol(); return; }   // curseur loin de toute clôture
+
+        if (meilleur != indexSurvol) {
+            indexSurvol = meilleur;
+            redessinerComparaison();
+            remplirBulle(meilleur);
+            positionnerBulle(meilleur);
+        }
+    }
+
+    private void masquerSurvol() {
+        if (indexSurvol == -1) return;
+        indexSurvol = -1;
+        if (bulleSurvol != null) bulleSurvol.setVisible(false);
+        redessinerComparaison();
+    }
+
+    private void positionnerBulle(int i) {
+        bulleSurvol.applyCss();
+        bulleSurvol.autosize();
+        double bw = bulleSurvol.getWidth(), bh = bulleSurvol.getHeight();
+        double w  = canvasComparaison.getWidth(), h = canvasComparaison.getHeight();
+
+        Point2D p = derniersPtsPf.get(i);
+        // À droite du point, ou à gauche si on est dans la moitié droite du graphique
+        double x = p.getX() > w / 2 ? p.getX() - bw - 14 : p.getX() + 14;
+        double y = Math.min(derniersPtsPf.get(i).getY(), derniersPtsIndice.get(i).getY()) - bh / 2;
+        x = Math.max(4, Math.min(w - bw - 4, x));
+        y = Math.max(4, Math.min(h - bh - 4, y));
+
+        bulleSurvol.relocate(x, y);
+        bulleSurvol.setVisible(true);
+    }
+
+    private Label ligneBulle(String texte, String style) {
+        Label l = new Label(texte);
+        l.setWrapText(true);
+        l.setMaxWidth(226);
+        l.setStyle("-fx-font-family:'Segoe UI';" + style);
+        return l;
+    }
+
+    /** Contenu de la bulle : valeurs à la date survolée + explication en clair. */
+    private void remplirBulle(int i) {
+        bulleSurvol.getChildren().clear();
+
+        LocalDate date  = comparaisonDates.get(i);
+        LocalDate debut = comparaisonDates.get(0);
+        double pf  = comparaisonSeriePf.get(i);
+        double idx = comparaisonSerieIndice.get(i);
+        double ecart = (pf - 100) - (idx - 100);
+
+        bulleSurvol.getChildren().add(ligneBulle(date.format(FMT_JJMMAA),
+                "-fx-font-size:11px;-fx-font-weight:800;-fx-text-fill:#1E2A78;"));
+
+        bulleSurvol.getChildren().add(ligneBulle(String.format("Portefeuille : %.1f  (%+.1f%% depuis le %s)",
+                        pf, pf - 100, debut.format(FMT_JJMM)),
+                "-fx-font-size:10px;-fx-font-weight:700;-fx-text-fill:#1E2A78;"));
+        bulleSurvol.getChildren().add(ligneBulle(String.format("Tunindex : %.1f  (%+.1f%%)", idx, idx - 100),
+                "-fx-font-size:10px;-fx-font-weight:700;-fx-text-fill:#3B4BC8;"));
+        bulleSurvol.getChildren().add(ligneBulle(String.format("Écart : %+.1f pts", ecart),
+                "-fx-font-size:10px;-fx-font-weight:700;-fx-text-fill:"
+                        + (ecart >= 0 ? "#16A34A" : "#DC2626") + ";"));
+
+        // ── Explication ──────────────────────────────
+        String explication;
+        if (i == 0) {
+            explication = "Point de départ : les deux séries sont fixées à 100 pour être comparables.";
+        } else {
+            LocalDate prec = comparaisonDates.get(i - 1);
+            double vPf  = (pf  / comparaisonSeriePf.get(i - 1)     - 1) * 100;
+            double vIdx = (idx / comparaisonSerieIndice.get(i - 1) - 1) * 100;
+            explication = String.format("Depuis la clôture du %s, le portefeuille a %s de %.1f%% et le Tunindex de %.1f%%.",
+                    prec.format(FMT_JJMM), vPf >= 0 ? "progressé" : "reculé", Math.abs(vPf), vIdx);
+            explication += vPf > vIdx ? " Meilleure évolution que le marché sur cet intervalle."
+                    : " Moins bonne évolution que le marché sur cet intervalle.";
+
+            long jours = ChronoUnit.DAYS.between(prec, date);
+            if (jours > 7) {
+                explication += " Aucune clôture pendant " + jours
+                        + " jours : le tracé entre ces deux dates relie simplement les deux points.";
+            }
+        }
+        String situation = Math.abs(ecart) < 0.5 ? "À cette date, le portefeuille est en ligne avec le marché."
+                : ecart > 0 ? "À cette date, le portefeuille fait mieux que le marché."
+                : "À cette date, le portefeuille fait moins bien que le marché.";
+
+        Region sep = new Region();
+        sep.setPrefHeight(1);
+        sep.setStyle("-fx-background-color:#EDEFF7;");
+        bulleSurvol.getChildren().addAll(sep,
+                ligneBulle(explication, "-fx-font-size:10px;-fx-text-fill:#5A6178;"),
+                ligneBulle(situation,   "-fx-font-size:10px;-fx-font-weight:700;-fx-text-fill:#3D4560;"));
+    }
+    private void construireAnalyse(SerieComparaison s) {
+        if (lblAnalyseVerdict == null || boxAnalysePoints == null) return;
+
+        double pf = s.perfPf(), idx = s.perfIndice(), ecart = pf - idx;
+        String depuis = s.dates().get(0).format(FMT_JJMM);
+
+        // ── Verdict ─────────────────────────────────
+        String verdict, couleur;
+        if (Math.abs(ecart) < 0.5) { verdict = "Performance en ligne avec le marché";    couleur = "#1E2A78"; }
+        else if (ecart > 0)        { verdict = "Meilleure performance que le marché";    couleur = "#16A34A"; }
+        else                       { verdict = "Moins bonne performance que le marché";  couleur = "#DC2626"; }
+        lblAnalyseVerdict.setText(verdict);
+        lblAnalyseVerdict.setStyle("-fx-font-size:13px;-fx-font-weight:800;-fx-font-family:'Segoe UI';-fx-text-fill:" + couleur + ";");
+
+        lblAnalyseResume.setText(String.format(
+                "Depuis le %s, votre portefeuille affiche %s de %.1f %%, contre %s de %.1f %% pour le TUNINDEX.",
+                depuis, pf >= 0 ? "une hausse" : "une baisse", Math.abs(pf),
+                idx >= 0 ? "une hausse" : "une baisse", Math.abs(idx)));
+
+        // ── Ce que cela signifie ────────────────────
+        List<String> points = new ArrayList<>();
+
+        if (pf < 0 && idx < 0) {
+            points.add(ecart > 0 ? "Votre portefeuille résiste mieux à la baisse générale du marché."
+                    : "Votre portefeuille baisse davantage que le marché.");
+        } else if (pf >= 0 && idx >= 0) {
+            points.add(ecart > 0 ? "Votre portefeuille progresse plus vite que le marché."
+                    : "Votre portefeuille progresse, mais moins vite que le marché.");
+        } else if (pf >= 0) {
+            points.add("Votre portefeuille progresse alors que le marché recule.");
+        } else {
+            points.add("Votre portefeuille recule alors que le marché progresse : la baisse vient des titres détenus, pas du marché.");
+        }
+
+        if (Math.abs(ecart) >= 0.5) {
+            points.add(String.format("%s de %.1f points par rapport au TUNINDEX.",
+                    ecart > 0 ? "Surperformance" : "Sous-performance", Math.abs(ecart)));
+        }
+        if (pf < 0 && ecart > 0) {
+            points.add("Malgré cette résistance relative, le portefeuille reste en territoire négatif.");
+        }
+
+        // Plus forte baisse depuis un sommet (max drawdown)
+        List<Double> v = s.indexPf();
+        double sommet = v.get(0), pire = 0;
+        int iSommet = 0, iDebut = 0, iFin = 0;
+        for (int i = 0; i < v.size(); i++) {
+            if (v.get(i) > sommet) { sommet = v.get(i); iSommet = i; }
+            double dd = v.get(i) / sommet - 1;
+            if (dd < pire) { pire = dd; iDebut = iSommet; iFin = i; }
+        }
+        if (pire < -0.01) {
+            points.add(String.format("Plus forte baisse depuis un sommet : %.1f %% (du %s au %s).",
+                    pire * 100, s.dates().get(iDebut).format(FMT_JJMM), s.dates().get(iFin).format(FMT_JJMM)));
+        }
+
+        // Concentration
+        if (titrePrincipal != null && poidsPrincipal >= 30) {
+            points.add(String.format("%s représente %.0f %% du portefeuille : la performance dépend largement de ce titre.",
+                    titrePrincipal, poidsPrincipal));
+        }
+
+        // Fiabilité
+        if (v.size() < 10) {
+            points.add(String.format("Analyse fondée sur %d clôtures seulement : à confirmer avec plus d'historique.", v.size()));
+        }
+        points.add("Le TUNINDEX réinvestit les dividendes, la courbe du portefeuille ne les inclut pas encore : "
+                + "l'écart réel est légèrement plus favorable au portefeuille.");
+
+        // ── Affichage en liste à puces ─────────────
+        boxAnalysePoints.getChildren().clear();
+        for (String p : points) {
+            Label puce = new Label("•");
+            puce.setStyle("-fx-text-fill:#3B4BC8;-fx-font-size:11px;-fx-font-weight:800;");
+            Label texte = new Label(p);
+            texte.setWrapText(true);
+            texte.setMaxWidth(Double.MAX_VALUE);
+            texte.setStyle("-fx-text-fill:#3D4560;-fx-font-size:11px;-fx-font-family:'Segoe UI';");
+            HBox.setHgrow(texte, Priority.ALWAYS);
+            HBox ligne = new HBox(6, puce, texte);
+            boxAnalysePoints.getChildren().add(ligne);
         }
     }
 
@@ -1396,13 +1753,22 @@ public class MainDashboardController {
                 javafx.scene.text.FontWeight.BOLD, 9.5));
         gc.fillText(texte, x + 6, y + 12.5);
     }
-    private List<Point2D> convertirEnPoints(List<Double> serie, double margeGauche, double margeHaut,
+    private double xPourDate(LocalDate d, LocalDate debut, long totalJours,
+                             double margeGauche, double largeurUtile) {
+        if (totalJours <= 0) return margeGauche;
+        return margeGauche + largeurUtile * ChronoUnit.DAYS.between(debut, d) / (double) totalJours;
+    }
+
+    private List<Point2D> convertirEnPoints(List<Double> serie, List<LocalDate> dates,
+                                            double margeGauche, double margeHaut,
                                             double largeurUtile, double hauteurUtile,
                                             double minVal, double amplitude) {
         List<Point2D> points = new ArrayList<>();
-        int n = serie.size();
-        for (int i = 0; i < n; i++) {
-            double x = margeGauche + largeurUtile * i / (double) (n - 1);
+        LocalDate debut = dates.get(0);
+        long totalJours = ChronoUnit.DAYS.between(debut, dates.get(dates.size() - 1));
+
+        for (int i = 0; i < serie.size(); i++) {
+            double x = xPourDate(dates.get(i), debut, totalJours, margeGauche, largeurUtile);
             double yRatio = (serie.get(i) - minVal) / amplitude;
             double y = margeHaut + hauteurUtile * (1 - yRatio);
             points.add(new Point2D(x, y));
@@ -1414,43 +1780,54 @@ public class MainDashboardController {
      * Spline Catmull-Rom convertie en Bézier cubique — rendu "vague"
      * fluide, sans segments droits ni points anguleux.
      */
+    /**
+     * Courbe lisse par interpolation cubique monotone (Fritsch-Butland) :
+     * aucun dépassement entre deux points, aucune boucle, même avec des
+     * points irrégulièrement espacés dans le temps.
+     */
     private void dessinerCourbeLisse(GraphicsContext gc, List<Point2D> pts, Color couleur, double epaisseur) {
-        if (pts.size() < 2) return;
+        int n = pts.size();
+        if (n < 2) return;
 
         gc.setStroke(couleur);
         gc.setLineWidth(epaisseur);
         gc.setLineCap(StrokeLineCap.ROUND);
         gc.setLineJoin(javafx.scene.shape.StrokeLineJoin.ROUND);
 
-        // Bornes verticales de la zone de dessin — les points de controle
-        // Bezier calcules par la spline Catmull-Rom peuvent sortir de
-        // l'enveloppe des points d'origine quand deux points consecutifs
-        // ont un ecart vertical important, ce qui fait deborder la courbe
-        // hors du cadre. On les borne explicitement.
-        double yMin = pts.stream().mapToDouble(Point2D::getY).min().orElse(0);
-        double yMax = pts.stream().mapToDouble(Point2D::getY).max().orElse(0);
+        double[] x = new double[n], y = new double[n];
+        for (int i = 0; i < n; i++) { x[i] = pts.get(i).getX(); y[i] = pts.get(i).getY(); }
 
-        gc.beginPath();
-        gc.moveTo(pts.get(0).getX(), pts.get(0).getY());
-
-        int n = pts.size();
+        // Pente de chaque segment
+        double[] d = new double[n - 1];
         for (int i = 0; i < n - 1; i++) {
-            Point2D p0 = pts.get(Math.max(i - 1, 0));
-            Point2D p1 = pts.get(i);
-            Point2D p2 = pts.get(i + 1);
-            Point2D p3 = pts.get(Math.min(i + 2, n - 1));
-
-            double cp1x = p1.getX() + (p2.getX() - p0.getX()) / 6.0;
-            double cp1y = p1.getY() + (p2.getY() - p0.getY()) / 6.0;
-            double cp2x = p2.getX() - (p3.getX() - p1.getX()) / 6.0;
-            double cp2y = p2.getY() - (p3.getY() - p1.getY()) / 6.0;
-
-            cp1y = Math.max(yMin, Math.min(yMax, cp1y));
-            cp2y = Math.max(yMin, Math.min(yMax, cp2y));
-
-            gc.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, p2.getX(), p2.getY());
+            double dx = x[i + 1] - x[i];
+            d[i] = dx > 0 ? (y[i + 1] - y[i]) / dx : 0;
         }
 
+        // Tangente en chaque point : 0 aux sommets et aux creux,
+        // sinon moyenne harmonique pondérée des pentes voisines
+        double[] m = new double[n];
+        m[0] = d[0];
+        m[n - 1] = d[n - 2];
+        for (int i = 1; i < n - 1; i++) {
+            if (d[i - 1] * d[i] <= 0) {
+                m[i] = 0;
+            } else {
+                double dx0 = x[i] - x[i - 1], dx1 = x[i + 1] - x[i];
+                double w1 = 2 * dx1 + dx0, w2 = dx1 + 2 * dx0;
+                m[i] = (w1 + w2) / (w1 / d[i - 1] + w2 / d[i]);
+            }
+        }
+
+        gc.beginPath();
+        gc.moveTo(x[0], y[0]);
+        for (int i = 0; i < n - 1; i++) {
+            double dx = x[i + 1] - x[i];
+            gc.bezierCurveTo(
+                    x[i]     + dx / 3, y[i]     + m[i]     * dx / 3,
+                    x[i + 1] - dx / 3, y[i + 1] - m[i + 1] * dx / 3,
+                    x[i + 1], y[i + 1]);
+        }
         gc.stroke();
     }
 
@@ -1460,7 +1837,7 @@ public class MainDashboardController {
 
     @FXML
     private void showDashboard(ActionEvent event) {
-        setActivePage("Tableau de bord", btnDashboard);
+        setActivePage("Dashboard", btnDashboard);
         contentArea.getChildren().clear();
         contentArea.getChildren().add(homeScrollPane);
         loadSummaryCards();

@@ -1,5 +1,7 @@
 package Controller;
-
+/*git add .
+git commit -m "Ajout de la vue portefeuille historique"
+git push*/
 import Utils.FormatUtil;
 import Entities.Action;
 import Entities.Transaction;
