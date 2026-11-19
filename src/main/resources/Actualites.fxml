@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<!-- Page « Actualités » : articles des sites suivis, filtrables -->
+<ScrollPane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="Controller.ActualitesController"
+            fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED"
+            style="-fx-background-color:transparent;-fx-background:transparent;
+                   -fx-border-color:transparent;-fx-padding:0;">
+
+    <VBox spacing="16">
+
+        <!-- ══════════════ En-tête et filtres ══════════════ -->
+        <VBox spacing="10"
+              style="-fx-background-color:white;-fx-background-radius:12;-fx-border-color:#EDEFF7;
+                     -fx-border-radius:12;-fx-border-width:1;-fx-padding:14 18;
+                     -fx-effect:dropshadow(gaussian,rgba(30,42,120,0.06),10,0,0,2);">
+            <HBox alignment="CENTER_LEFT" spacing="12">
+                <VBox spacing="2">
+                    <Label text="Actualités du marché"
+                           style="-fx-text-fill:#1E2A78;-fx-font-size:16px;-fx-font-weight:800;-fx-font-family:'Segoe UI';"/>
+                    <Label fx:id="lblInfo" wrapText="true"
+                           style="-fx-text-fill:#8B92AB;-fx-font-size:10.5px;-fx-font-family:'Segoe UI';"/>
+                </VBox>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button fx:id="btnActualiser" text="↻ Actualiser" onAction="#actualiser"
+                        style="-fx-background-color:#1E2A78;-fx-text-fill:white;-fx-font-size:12px;-fx-font-weight:700;
+                               -fx-font-family:'Segoe UI';-fx-background-radius:8;-fx-padding:7 14;-fx-cursor:hand;"/>
+            </HBox>
+            <HBox alignment="CENTER_LEFT" spacing="10">
+                <HBox spacing="2" alignment="CENTER"
+                      style="-fx-background-color:#F7F8FC;-fx-background-radius:10;-fx-padding:3;">
+                    <ToggleButton fx:id="btnMesValeurs" text="Mes valeurs"/>
+                    <ToggleButton fx:id="btnTout" text="Tout le marché"/>
+                </HBox>
+                <ComboBox fx:id="cbSource" prefWidth="220"/>
+                <TextField fx:id="tfRecherche" promptText="Rechercher (titre, société, mot-clé)" HBox.hgrow="ALWAYS"/>
+                <Label fx:id="lblCompteur"
+                       style="-fx-text-fill:#8B92AB;-fx-font-size:11px;-fx-font-weight:700;-fx-font-family:'Segoe UI';"/>
+            </HBox>
+        </VBox>
+
+        <!-- ══════════════ Articles · Sources ══════════════ -->
+        <HBox spacing="14">
+            <VBox HBox.hgrow="ALWAYS" minWidth="0" spacing="0"
+                  style="-fx-background-color:white;-fx-background-radius:12;-fx-border-color:#EDEFF7;
+                         -fx-border-radius:12;-fx-border-width:1;-fx-padding:8 18 14 18;
+                         -fx-effect:dropshadow(gaussian,rgba(30,42,120,0.06),10,0,0,2);">
+                <VBox fx:id="boxListe" spacing="0"/>
+            </VBox>
+
+            <VBox prefWidth="290" minWidth="290" maxWidth="290" spacing="6"
+                  style="-fx-background-color:white;-fx-background-radius:12;-fx-border-color:#EDEFF7;
+                         -fx-border-radius:12;-fx-border-width:1;-fx-padding:16 18;
+                         -fx-effect:dropshadow(gaussian,rgba(30,42,120,0.06),10,0,0,2);">
+                <Label text="Sources"
+                       style="-fx-text-fill:#1E2A78;-fx-font-size:12px;-fx-font-weight:700;-fx-font-family:'Segoe UI';"/>
+                <VBox fx:id="boxSources" spacing="0"/>
+                <Label wrapText="true"
+                       text="Seuls le titre, le lien et un court extrait sont conservés (90 jours). Cliquer sur un titre ouvre l'article sur le site d'origine."
+                       style="-fx-text-fill:#B0B6C9;-fx-font-size:9.5px;-fx-font-family:'Segoe UI';-fx-padding:8 0 0 0;"/>
+            </VBox>
+        </HBox>
+    </VBox>
+</ScrollPane>

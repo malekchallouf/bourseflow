@@ -1,0 +1,241 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import Components.CourbeComparaison?>
+<?import Components.AnalysePerformance?>
+
+<!--
+    Vue globale du portefeuille — onglet « Vue globale » de la coquille Dashboard.fxml.
+-->
+<ScrollPane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="Controller.DashboardGlobalController"
+            fitToWidth="true"
+            hbarPolicy="NEVER" vbarPolicy="AS_NEEDED"
+            style="-fx-background-color:transparent;-fx-background:transparent;
+                   -fx-border-color:transparent;-fx-padding:0;">
+
+    <VBox spacing="16">
+
+        <!-- ══════════════ Row 1 : 5 cartes KPI ══════════════ -->
+        <HBox spacing="12">
+
+            <!-- 1. Valeur du portefeuille + P/L du jour -->
+            <VBox HBox.hgrow="ALWAYS" minWidth="0" prefWidth="0" spacing="8"
+                  style="-fx-background-color:white;-fx-background-radius:12;
+                         -fx-border-color:#EDEFF7;-fx-border-radius:12;-fx-border-width:1;
+                         -fx-padding:14 16;
+                         -fx-effect:dropshadow(gaussian,rgba(30,42,120,0.06),10,0,0,2);">
+                <HBox alignment="CENTER_LEFT" spacing="8">
+                    <VBox spacing="5" HBox.hgrow="ALWAYS">
+                        <Label text="Valeur du portefeuille"
+                               style="-fx-text-fill:#8B92AB;-fx-font-size:10px;-fx-font-weight:600;-fx-font-family:'Segoe UI';"/>
+                        <Label fx:id="lblKpiValeur" text="—" minWidth="0"
+                               style="-fx-font-size:22px;-fx-font-weight:800;-fx-text-fill:#1E2A78;-fx-font-family:'Segoe UI';"/>
+                    </VBox>
+                    <StackPane minWidth="34" minHeight="34" maxWidth="34" maxHeight="34"
+                               style="-fx-background-color:#E8EBFA;-fx-background-radius:9;">
+                        <Label text="▦" style="-fx-text-fill:#3B4BC8;-fx-font-size:15px;"/>
+                    </StackPane>
+                </HBox>
+                <HBox alignment="CENTER_LEFT" spacing="7">
+                    <Label fx:id="lblKpiValeurVar" text="" minWidth="0"
+                           style="-fx-font-size:11px;-fx-font-weight:700;-fx-font-family:'Segoe UI';"/>
+                    <Label fx:id="lblKpiValeurPeriode" text=""
+                           style="-fx-text-fill:#B0B6C9;-fx-font-size:9px;-fx-font-weight:700;-fx-font-family:'Segoe UI';"/>
+                </HBox>
+            </VBox>
+
+            <!-- 2. Plus-value latente -->
+            <VBox HBox.hgrow="ALWAYS" minWidth="0" prefWidth="0" spacing="8"
+                  style="-fx-background-color:white;-fx-background-radius:12;
+                         -fx-border-color:#EDEFF7;-fx-border-radius:12;-fx-border-width:1;
+                         -fx-padding:14 16;
+                         -fx-effect:dropshadow(gaussian,rgba(30,42,120,0.06),10,0,0,2);">
+                <HBox alignment="CENTER_LEFT" spacing="8">
+                    <VBox spacing="5" HBox.hgrow="ALWAYS">
+                        <Label text="Plus-value latente"
+                               style="-fx-text-fill:#8B92AB;-fx-font-size:10px;-fx-font-weight:600;-fx-font-family:'Segoe UI';"/>
+                        <Label fx:id="lblKpiPlLatente" text="—" minWidth="0"
+                               style="-fx-font-size:22px;-fx-font-weight:800;-fx-text-fill:#1E2A78;-fx-font-family:'Segoe UI';"/>
+                    </VBox>
+                    <StackPane minWidth="34" minHeight="34" maxWidth="34" maxHeight="34"
+                               style="-fx-background-color:#E8EBFA;-fx-background-radius:9;">
+                        <Label text="◫" style="-fx-text-fill:#3B4BC8;-fx-font-size:15px;"/>
+                    </StackPane>
+                </HBox>
+                <HBox alignment="CENTER_LEFT" spacing="7">
+                    <Label fx:id="lblKpiPlLatentePct" text="" minWidth="0"
+                           style="-fx-font-size:11px;-fx-font-weight:700;-fx-font-family:'Segoe UI';"/>
+                    <Label text="vs coût d'achat"
+                           style="-fx-text-fill:#B0B6C9;-fx-font-size:9px;-fx-font-weight:700;
+                                  -fx-font-family:'Segoe UI';-fx-letter-spacing:0.6px;"/>
+                </HBox>
+            </VBox>
+
+            <!-- 3. Plus-value réalisée -->
+            <VBox HBox.hgrow="ALWAYS" minWidth="0" prefWidth="0" spacing="8"
+                  style="-fx-background-color:white;-fx-background-radius:12;
+                         -fx-border-color:#EDEFF7;-fx-border-radius:12;-fx-border-width:1;
+                         -fx-padding:14 16;
+                         -fx-effect:dropshadow(gaussian,rgba(30,42,120,0.06),10,0,0,2);">
+                <HBox alignment="CENTER_LEFT" spacing="8">
+                    <VBox spacing="5" HBox.hgrow="ALWAYS">
+                        <Label text="Plus-value réalisée"
+                               style="-fx-text-fill:#8B92AB;-fx-font-size:10px;-fx-font-weight:600;-fx-font-family:'Segoe UI';"/>
+                        <Label fx:id="lblKpiPlRealisee" text="—" minWidth="0"
+                               style="-fx-font-size:22px;-fx-font-weight:800;-fx-text-fill:#1E2A78;-fx-font-family:'Segoe UI';"/>
+                    </VBox>
+                    <StackPane minWidth="34" minHeight="34" maxWidth="34" maxHeight="34"
+                               style="-fx-background-color:#E8EBFA;-fx-background-radius:9;">
+                        <Label text="▤" style="-fx-text-fill:#3B4BC8;-fx-font-size:15px;"/>
+                    </StackPane>
+                </HBox>
+                <HBox alignment="CENTER_LEFT" spacing="7">
+                    <Label fx:id="lblKpiPlRealiseeDetail" text="" minWidth="0"
+                           style="-fx-text-fill:#B0B6C9;-fx-font-size:9px;-fx-font-weight:700;-fx-font-family:'Segoe UI';"/>
+                </HBox>
+            </VBox>
+
+            <!-- 4. Rendement TWR -->
+            <VBox HBox.hgrow="ALWAYS" minWidth="0" prefWidth="0" spacing="8"
+                  style="-fx-background-color:white;-fx-background-radius:12;
+                         -fx-border-color:#EDEFF7;-fx-border-radius:12;-fx-border-width:1;
+                         -fx-padding:14 16;
+                         -fx-effect:dropshadow(gaussian,rgba(30,42,120,0.06),10,0,0,2);">
+                <HBox alignment="CENTER_LEFT" spacing="8">
+                    <VBox spacing="5" HBox.hgrow="ALWAYS">
+                        <Label text="Rendement (TWR)"
+                               style="-fx-text-fill:#8B92AB;-fx-font-size:10px;-fx-font-weight:600;-fx-font-family:'Segoe UI';"/>
+                        <Label fx:id="lblKpiTwr" text="—" minWidth="0"
+                               style="-fx-font-size:22px;-fx-font-weight:800;-fx-text-fill:#1E2A78;-fx-font-family:'Segoe UI';"/>
+                    </VBox>
+                    <StackPane minWidth="34" minHeight="34" maxWidth="34" maxHeight="34"
+                               style="-fx-background-color:#E8EBFA;-fx-background-radius:9;">
+                        <Label text="↗" style="-fx-text-fill:#3B4BC8;-fx-font-size:15px;"/>
+                    </StackPane>
+                </HBox>
+                <HBox alignment="CENTER_LEFT" spacing="7">
+                    <Label fx:id="lblKpiTwrDetail" text="" minWidth="0"
+                           style="-fx-text-fill:#B0B6C9;-fx-font-size:9px;-fx-font-weight:700;-fx-font-family:'Segoe UI';"/>
+                </HBox>
+            </VBox>
+
+            <!-- 5. Benchmark Tunindex -->
+            <VBox HBox.hgrow="ALWAYS" minWidth="0" prefWidth="0" spacing="8"
+                  style="-fx-background-color:white;-fx-background-radius:12;
+                         -fx-border-color:#EDEFF7;-fx-border-radius:12;-fx-border-width:1;
+                         -fx-padding:14 16;
+                         -fx-effect:dropshadow(gaussian,rgba(30,42,120,0.06),10,0,0,2);">
+                <HBox alignment="CENTER_LEFT" spacing="8">
+                    <VBox spacing="5" HBox.hgrow="ALWAYS">
+                        <Label text="Benchmark (Tunindex)"
+                               style="-fx-text-fill:#8B92AB;-fx-font-size:10px;-fx-font-weight:600;-fx-font-family:'Segoe UI';"/>
+                        <Label fx:id="lblKpiBenchmark" text="—" minWidth="0"
+                               style="-fx-font-size:22px;-fx-font-weight:800;-fx-text-fill:#1E2A78;-fx-font-family:'Segoe UI';"/>
+                    </VBox>
+                    <StackPane minWidth="34" minHeight="34" maxWidth="34" maxHeight="34"
+                               style="-fx-background-color:#E8EBFA;-fx-background-radius:9;">
+                        <Label text="◎" style="-fx-text-fill:#3B4BC8;-fx-font-size:15px;"/>
+                    </StackPane>
+                </HBox>
+                <HBox alignment="CENTER_LEFT" spacing="7">
+                    <Label fx:id="lblKpiBenchmarkEcart" text="" minWidth="0"
+                           style="-fx-font-size:11px;-fx-font-weight:700;-fx-font-family:'Segoe UI';"/>
+                </HBox>
+            </VBox>
+        </HBox>
+
+        <!-- ══════════════ Row 2 : courbe + 2 donuts ══════════════ -->
+        <FlowPane hgap="14" vgap="14" VBox.vgrow="ALWAYS" prefWrapLength="1200">
+
+            <!-- Performance du portefeuille vs Tunindex -->
+            <VBox prefWidth="800" minWidth="700" spacing="12"
+                  style="-fx-background-color:white;-fx-background-radius:12;
+                         -fx-border-color:#EDEFF7;-fx-border-radius:12;-fx-border-width:1;
+                         -fx-padding:16 18;
+                         -fx-effect:dropshadow(gaussian,rgba(30,42,120,0.06),10,0,0,2);">
+                <HBox alignment="CENTER_LEFT" spacing="14">
+                    <Label text="Performance du portefeuille vs Tunindex (base 100)"
+                           style="-fx-text-fill:#1E2A78;-fx-font-size:12px;-fx-font-weight:700;-fx-font-family:'Segoe UI';"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <HBox spacing="5" alignment="CENTER">
+                        <Region style="-fx-background-color:#1E2A78;-fx-pref-width:14;-fx-pref-height:3;-fx-background-radius:2;"/>
+                        <Label text="Portefeuille"
+                               style="-fx-text-fill:#8B92AB;-fx-font-size:9px;-fx-font-weight:600;-fx-font-family:'Segoe UI';"/>
+                    </HBox>
+                    <HBox spacing="5" alignment="CENTER">
+                        <Region style="-fx-background-color:#3B4BC8;-fx-pref-width:14;-fx-pref-height:3;-fx-background-radius:2;"/>
+                        <Label text="Tunindex"
+                               style="-fx-text-fill:#8B92AB;-fx-font-size:9px;-fx-font-weight:600;-fx-font-family:'Segoe UI';"/>
+                    </HBox>
+                </HBox>
+
+                <CourbeComparaison fx:id="courbeComparaison" VBox.vgrow="ALWAYS"/>
+                <AnalysePerformance fx:id="analysePerformance"/>
+            </VBox>
+
+            <!-- Répartition sectorielle -->
+            <VBox prefWidth="400" minWidth="400" spacing="10"
+                  style="-fx-background-color:white;-fx-background-radius:12;
+                         -fx-border-color:#EDEFF7;-fx-border-radius:12;-fx-border-width:1;
+                         -fx-padding:16 18;
+                         -fx-effect:dropshadow(gaussian,rgba(30,42,120,0.06),10,0,0,2);">
+                <Label text="Répartition sectorielle"
+                       style="-fx-text-fill:#1E2A78;-fx-font-size:12px;-fx-font-weight:700;-fx-font-family:'Segoe UI';"/>
+                <VBox fx:id="boxLegendeSecteurs" spacing="5"/>
+                <StackPane fx:id="donutContainer" VBox.vgrow="ALWAYS" minHeight="150" alignment="CENTER"/>
+            </VBox>
+
+            <!-- Répartition par valeur -->
+            <VBox prefWidth="400" minWidth="400" spacing="10"
+                  style="-fx-background-color:white;-fx-background-radius:12;
+                         -fx-border-color:#EDEFF7;-fx-border-radius:12;-fx-border-width:1;
+                         -fx-padding:16 18;
+                         -fx-effect:dropshadow(gaussian,rgba(30,42,120,0.06),10,0,0,2);">
+                <Label text="Répartition par valeur"
+                       style="-fx-text-fill:#1E2A78;-fx-font-size:12px;-fx-font-weight:700;-fx-font-family:'Segoe UI';"/>
+                <VBox fx:id="boxLegendeValeurs" spacing="5"/>
+                <StackPane fx:id="donutValeurContainer" VBox.vgrow="ALWAYS" minHeight="150" alignment="CENTER"/>
+            </VBox>
+        </FlowPane>
+
+        <!-- ══════════════ Row 3 : Top 10 + dernières transactions ══════════════ -->
+        <HBox spacing="14" VBox.vgrow="ALWAYS" minHeight="260">
+            <VBox prefWidth="800" minWidth="800" maxWidth="800" spacing="10"
+                  style="-fx-background-color:white;-fx-background-radius:12;
+                         -fx-border-color:#EDEFF7;-fx-border-radius:12;-fx-border-width:1;
+                         -fx-padding:16 18;
+                         -fx-effect:dropshadow(gaussian,rgba(30,42,120,0.06),10,0,0,2);">
+                <Label text="Top 10 positions"
+                       style="-fx-text-fill:#1E2A78;-fx-font-size:12px;-fx-font-weight:700;-fx-font-family:'Segoe UI';"/>
+                <VBox fx:id="boxTop10" spacing="0" VBox.vgrow="ALWAYS"/>
+            </VBox>
+
+            <VBox prefWidth="300" minWidth="300" maxWidth="300" spacing="10"
+                  style="-fx-background-color:white;-fx-background-radius:12;
+                         -fx-border-color:#EDEFF7;-fx-border-radius:12;-fx-border-width:1;
+                         -fx-padding:16 18;
+                         -fx-effect:dropshadow(gaussian,rgba(30,42,120,0.06),10,0,0,2);">
+                <Label text="Dernières transactions"
+                       style="-fx-text-fill:#1E2A78;-fx-font-size:12px;-fx-font-weight:700;-fx-font-family:'Segoe UI';"/>
+                <VBox fx:id="boxDernieresTransactions" spacing="6" VBox.vgrow="ALWAYS"/>
+            </VBox>
+
+            <!-- Performance par période -->
+            <VBox HBox.hgrow="ALWAYS" minWidth="320" spacing="10"
+                  style="-fx-background-color:white;-fx-background-radius:12;
+                         -fx-border-color:#EDEFF7;-fx-border-radius:12;-fx-border-width:1;
+                         -fx-padding:16 18;
+                         -fx-effect:dropshadow(gaussian,rgba(30,42,120,0.06),10,0,0,2);">
+                <Label text="Performance par période"
+                       style="-fx-text-fill:#1E2A78;-fx-font-size:12px;-fx-font-weight:700;-fx-font-family:'Segoe UI';"/>
+                <VBox fx:id="boxPerfPeriodes" spacing="0"/>
+                <Label text="TWR, achats et ventes neutralisés · base 100 à la première clôture de chaque période · cliquer sur une ligne pour l'analyser"
+                       wrapText="true"
+                       style="-fx-text-fill:#B0B6C9;-fx-font-size:9.5px;-fx-font-family:'Segoe UI';"/>
+            </VBox>
+        </HBox>
+    </VBox>
+</ScrollPane>

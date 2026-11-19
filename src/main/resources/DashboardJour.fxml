@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<!-- Vue « Aujourd'hui » : journal de la journée de l'entreprise -->
+<ScrollPane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="Controller.DashboardJourController"
+            fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED"
+            style="-fx-background-color:transparent;-fx-background:transparent;
+                   -fx-border-color:transparent;-fx-padding:0;">
+
+    <VBox spacing="16">
+
+        <!-- ══════════════ Bandeau d'état de la journée ══════════════ -->
+        <HBox alignment="CENTER_LEFT" spacing="14"
+              style="-fx-background-color:white;-fx-background-radius:12;
+                     -fx-border-color:#EDEFF7;-fx-border-radius:12;-fx-border-width:1;
+                     -fx-padding:12 18;
+                     -fx-effect:dropshadow(gaussian,rgba(30,42,120,0.06),10,0,0,2);">
+            <VBox spacing="2">
+                <Label fx:id="lblDateJour"
+                       style="-fx-text-fill:#1E2A78;-fx-font-size:14px;-fx-font-weight:800;-fx-font-family:'Segoe UI';"/>
+                <Label fx:id="lblReference" wrapText="true"
+                       style="-fx-text-fill:#8B92AB;-fx-font-size:10px;-fx-font-family:'Segoe UI';"/>
+            </VBox>
+            <Region HBox.hgrow="ALWAYS"/>
+            <HBox spacing="6" alignment="CENTER"
+                  style="-fx-background-color:#F7F8FC;-fx-background-radius:20;-fx-padding:5 12;">
+                <Label fx:id="lblPastilleMarche" text="●"/>
+                <Label fx:id="lblEtatMarche"/>
+            </HBox>
+            <HBox alignment="CENTER"
+                  style="-fx-background-color:#F7F8FC;-fx-background-radius:20;-fx-padding:5 12;">
+                <Label fx:id="lblEtatCloture"/>
+            </HBox>
+            <Button text="↻ Actualiser" onAction="#actualiser"
+                    style="-fx-background-color:#E8EBFA;-fx-text-fill:#1E2A78;-fx-font-size:11px;
+                           -fx-font-weight:700;-fx-font-family:'Segoe UI';-fx-background-radius:8;
+                           -fx-padding:6 12;-fx-cursor:hand;"/>
+        </HBox>
+
+        <!-- ══════════════ 5 cartes KPI du jour ══════════════ -->
+        <HBox spacing="12">
+            <VBox HBox.hgrow="ALWAYS" minWidth="0" prefWidth="0" spacing="6"
+                  style="-fx-background-color:white;-fx-background-radius:12;-fx-border-color:#EDEFF7;
+                         -fx-border-radius:12;-fx-border-width:1;-fx-padding:14 16;
+                         -fx-effect:dropshadow(gaussian,rgba(30,42,120,0.06),10,0,0,2);">
+                <Label text="P/L du jour" style="-fx-text-fill:#8B92AB;-fx-font-size:10px;-fx-font-weight:600;-fx-font-family:'Segoe UI';"/>
+                <Label fx:id="lblPlJour" text="—" minWidth="0"/>
+                <Label fx:id="lblPlJourDetail" minWidth="0"/>
+            </VBox>
+            <VBox HBox.hgrow="ALWAYS" minWidth="0" prefWidth="0" spacing="6"
+                  style="-fx-background-color:white;-fx-background-radius:12;-fx-border-color:#EDEFF7;
+                         -fx-border-radius:12;-fx-border-width:1;-fx-padding:14 16;
+                         -fx-effect:dropshadow(gaussian,rgba(30,42,120,0.06),10,0,0,2);">
+                <Label text="Tunindex" style="-fx-text-fill:#8B92AB;-fx-font-size:10px;-fx-font-weight:600;-fx-font-family:'Segoe UI';"/>
+                <Label fx:id="lblIndice" text="—" minWidth="0"/>
+                <Label fx:id="lblIndiceDetail" minWidth="0"/>
+            </VBox>
+            <VBox HBox.hgrow="ALWAYS" minWidth="0" prefWidth="0" spacing="6"
+                  style="-fx-background-color:white;-fx-background-radius:12;-fx-border-color:#EDEFF7;
+                         -fx-border-radius:12;-fx-border-width:1;-fx-padding:14 16;
+                         -fx-effect:dropshadow(gaussian,rgba(30,42,120,0.06),10,0,0,2);">
+                <Label text="Opérations du jour" style="-fx-text-fill:#8B92AB;-fx-font-size:10px;-fx-font-weight:600;-fx-font-family:'Segoe UI';"/>
+                <Label fx:id="lblNbOps" text="—" minWidth="0"/>
+                <Label fx:id="lblNbOpsDetail" minWidth="0"/>
+            </VBox>
+            <VBox HBox.hgrow="ALWAYS" minWidth="0" prefWidth="0" spacing="6"
+                  style="-fx-background-color:white;-fx-background-radius:12;-fx-border-color:#EDEFF7;
+                         -fx-border-radius:12;-fx-border-width:1;-fx-padding:14 16;
+                         -fx-effect:dropshadow(gaussian,rgba(30,42,120,0.06),10,0,0,2);">
+                <Label text="Flux net (achats − ventes)" style="-fx-text-fill:#8B92AB;-fx-font-size:10px;-fx-font-weight:600;-fx-font-family:'Segoe UI';"/>
+                <Label fx:id="lblFlux" text="—" minWidth="0"/>
+                <Label fx:id="lblFluxDetail" minWidth="0"/>
+            </VBox>
+            <VBox HBox.hgrow="ALWAYS" minWidth="0" prefWidth="0" spacing="6"
+                  style="-fx-background-color:white;-fx-background-radius:12;-fx-border-color:#EDEFF7;
+                         -fx-border-radius:12;-fx-border-width:1;-fx-padding:14 16;
+                         -fx-effect:dropshadow(gaussian,rgba(30,42,120,0.06),10,0,0,2);">
+                <Label text="Plus-value réalisée du jour" style="-fx-text-fill:#8B92AB;-fx-font-size:10px;-fx-font-weight:600;-fx-font-family:'Segoe UI';"/>
+                <Label fx:id="lblPvJour" text="—" minWidth="0"/>
+                <Label fx:id="lblPvJourDetail" minWidth="0"/>
+            </VBox>
+        </HBox>
+
+        <!-- ══════════════ Journal des opérations du jour ══════════════ -->
+        <VBox spacing="10"
+              style="-fx-background-color:white;-fx-background-radius:12;-fx-border-color:#EDEFF7;
+                     -fx-border-radius:12;-fx-border-width:1;-fx-padding:16 18;
+                     -fx-effect:dropshadow(gaussian,rgba(30,42,120,0.06),10,0,0,2);">
+            <Label text="Journal des opérations du jour"
+                   style="-fx-text-fill:#1E2A78;-fx-font-size:12px;-fx-font-weight:700;-fx-font-family:'Segoe UI';"/>
+            <VBox fx:id="boxJournal" spacing="0"/>
+        </VBox>
+
+        <!-- ══════════════ Positions modifiées · Mouvements · Alertes ══════════════ -->
+        <HBox spacing="14">
+            <VBox HBox.hgrow="ALWAYS" minWidth="0" prefWidth="0" spacing="10"
+                  style="-fx-background-color:white;-fx-background-radius:12;-fx-border-color:#EDEFF7;
+                         -fx-border-radius:12;-fx-border-width:1;-fx-padding:16 18;
+                         -fx-effect:dropshadow(gaussian,rgba(30,42,120,0.06),10,0,0,2);">
+                <Label text="Positions modifiées"
+                       style="-fx-text-fill:#1E2A78;-fx-font-size:12px;-fx-font-weight:700;-fx-font-family:'Segoe UI';"/>
+                <VBox fx:id="boxPositions" spacing="0"/>
+            </VBox>
+            <VBox HBox.hgrow="ALWAYS" minWidth="0" prefWidth="0" spacing="10"
+                  style="-fx-background-color:white;-fx-background-radius:12;-fx-border-color:#EDEFF7;
+                         -fx-border-radius:12;-fx-border-width:1;-fx-padding:16 18;
+                         -fx-effect:dropshadow(gaussian,rgba(30,42,120,0.06),10,0,0,2);">
+                <Label text="Mouvements du jour (contribution au P/L)"
+                       style="-fx-text-fill:#1E2A78;-fx-font-size:12px;-fx-font-weight:700;-fx-font-family:'Segoe UI';"/>
+                <VBox fx:id="boxMouvements" spacing="0"/>
+            </VBox>
+            <VBox HBox.hgrow="ALWAYS" minWidth="0" prefWidth="0" spacing="10"
+                  style="-fx-background-color:white;-fx-background-radius:12;-fx-border-color:#EDEFF7;
+                         -fx-border-radius:12;-fx-border-width:1;-fx-padding:16 18;
+                         -fx-effect:dropshadow(gaussian,rgba(30,42,120,0.06),10,0,0,2);">
+                <Label text="Alertes"
+                       style="-fx-text-fill:#1E2A78;-fx-font-size:12px;-fx-font-weight:700;-fx-font-family:'Segoe UI';"/>
+                <VBox fx:id="boxAlertes" spacing="2"/>
+            </VBox>
+        </HBox>
+    </VBox>
+</ScrollPane>

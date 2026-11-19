@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import Components.CourbeComparaison?>
+<?import Components.AnalysePerformance?>
+
+<!-- Vue « Période » : rapport de performance entre deux dates clôturées -->
+<ScrollPane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="Controller.DashboardPeriodeController"
+            fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED"
+            style="-fx-background-color:transparent;-fx-background:transparent;
+                   -fx-border-color:transparent;-fx-padding:0;">
+
+    <VBox spacing="16">
+
+        <!-- ══════════════ Sélection de la période ══════════════ -->
+        <VBox spacing="8"
+              style="-fx-background-color:white;-fx-background-radius:12;-fx-border-color:#EDEFF7;
+                     -fx-border-radius:12;-fx-border-width:1;-fx-padding:12 18;
+                     -fx-effect:dropshadow(gaussian,rgba(30,42,120,0.06),10,0,0,2);">
+            <HBox alignment="CENTER_LEFT" spacing="10">
+                <Label text="Du" style="-fx-text-fill:#5A6178;-fx-font-size:11px;-fx-font-weight:700;-fx-font-family:'Segoe UI';"/>
+                <DatePicker fx:id="dpDebut" prefWidth="140" promptText="Date de début"/>
+                <Label text="au" style="-fx-text-fill:#5A6178;-fx-font-size:11px;-fx-font-weight:700;-fx-font-family:'Segoe UI';"/>
+                <DatePicker fx:id="dpFin" prefWidth="140" promptText="Date de fin"/>
+
+                <Region prefWidth="14"/>
+                <Button fx:id="btn1M"   text="1 mois"      onAction="#periode1M"/>
+                <Button fx:id="btn3M"   text="3 mois"      onAction="#periode3M"/>
+                <Button fx:id="btnYtd"  text="Depuis janvier" onAction="#periodeYtd"/>
+                <Button fx:id="btnTout" text="Tout l'historique" onAction="#periodeTout"/>
+
+            </HBox>
+            <Label fx:id="lblInfoPeriode" wrapText="true"
+                   style="-fx-text-fill:#8B92AB;-fx-font-size:10.5px;-fx-font-family:'Segoe UI';"/>
+        </VBox>
+
+        <!-- ══════════════ 5 cartes KPI de la période ══════════════ -->
+        <HBox spacing="12">
+            <VBox HBox.hgrow="ALWAYS" minWidth="0" prefWidth="0" spacing="6"
+                  style="-fx-background-color:white;-fx-background-radius:12;-fx-border-color:#EDEFF7;
+                         -fx-border-radius:12;-fx-border-width:1;-fx-padding:14 16;
+                         -fx-effect:dropshadow(gaussian,rgba(30,42,120,0.06),10,0,0,2);">
+                <Label text="Performance portefeuille" style="-fx-text-fill:#8B92AB;-fx-font-size:10px;-fx-font-weight:600;-fx-font-family:'Segoe UI';"/>
+                <Label fx:id="lblPerfPf" text="—" minWidth="0"/>
+                <Label fx:id="lblPerfPfDetail" minWidth="0"/>
+            </VBox>
+            <VBox HBox.hgrow="ALWAYS" minWidth="0" prefWidth="0" spacing="6"
+                  style="-fx-background-color:white;-fx-background-radius:12;-fx-border-color:#EDEFF7;
+                         -fx-border-radius:12;-fx-border-width:1;-fx-padding:14 16;
+                         -fx-effect:dropshadow(gaussian,rgba(30,42,120,0.06),10,0,0,2);">
+                <Label text="Performance Tunindex" style="-fx-text-fill:#8B92AB;-fx-font-size:10px;-fx-font-weight:600;-fx-font-family:'Segoe UI';"/>
+                <Label fx:id="lblPerfIndice" text="—" minWidth="0"/>
+                <Label fx:id="lblPerfIndiceDetail" minWidth="0"/>
+            </VBox>
+            <VBox HBox.hgrow="ALWAYS" minWidth="0" prefWidth="0" spacing="6"
+                  style="-fx-background-color:white;-fx-background-radius:12;-fx-border-color:#EDEFF7;
+                         -fx-border-radius:12;-fx-border-width:1;-fx-padding:14 16;
+                         -fx-effect:dropshadow(gaussian,rgba(30,42,120,0.06),10,0,0,2);">
+                <Label text="Écart vs marché" style="-fx-text-fill:#8B92AB;-fx-font-size:10px;-fx-font-weight:600;-fx-font-family:'Segoe UI';"/>
+                <Label fx:id="lblEcart" text="—" minWidth="0"/>
+                <Label fx:id="lblEcartDetail" minWidth="0"/>
+            </VBox>
+            <VBox HBox.hgrow="ALWAYS" minWidth="0" prefWidth="0" spacing="6"
+                  style="-fx-background-color:white;-fx-background-radius:12;-fx-border-color:#EDEFF7;
+                         -fx-border-radius:12;-fx-border-width:1;-fx-padding:14 16;
+                         -fx-effect:dropshadow(gaussian,rgba(30,42,120,0.06),10,0,0,2);">
+                <Label text="Résultat de la période (flux neutralisés)" style="-fx-text-fill:#8B92AB;-fx-font-size:10px;-fx-font-weight:600;-fx-font-family:'Segoe UI';"/>
+                <Label fx:id="lblGain" text="—" minWidth="0"/>
+                <Label fx:id="lblGainDetail" minWidth="0"/>
+            </VBox>
+            <VBox HBox.hgrow="ALWAYS" minWidth="0" prefWidth="0" spacing="6"
+                  style="-fx-background-color:white;-fx-background-radius:12;-fx-border-color:#EDEFF7;
+                         -fx-border-radius:12;-fx-border-width:1;-fx-padding:14 16;
+                         -fx-effect:dropshadow(gaussian,rgba(30,42,120,0.06),10,0,0,2);">
+                <Label text="Plus-value réalisée" style="-fx-text-fill:#8B92AB;-fx-font-size:10px;-fx-font-weight:600;-fx-font-family:'Segoe UI';"/>
+                <Label fx:id="lblPv" text="—" minWidth="0"/>
+                <Label fx:id="lblPvDetail" minWidth="0"/>
+            </VBox>
+        </HBox>
+
+        <!-- ══════════════ Courbe + analyse de la période ══════════════ -->
+        <VBox spacing="12"
+              style="-fx-background-color:white;-fx-background-radius:12;-fx-border-color:#EDEFF7;
+                     -fx-border-radius:12;-fx-border-width:1;-fx-padding:16 18;
+                     -fx-effect:dropshadow(gaussian,rgba(30,42,120,0.06),10,0,0,2);">
+            <HBox alignment="CENTER_LEFT" spacing="14">
+                <Label text="Performance du portefeuille vs Tunindex sur la période (base 100)"
+                       style="-fx-text-fill:#1E2A78;-fx-font-size:12px;-fx-font-weight:700;-fx-font-family:'Segoe UI';"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <HBox spacing="5" alignment="CENTER">
+                    <Region style="-fx-background-color:#1E2A78;-fx-pref-width:14;-fx-pref-height:3;-fx-background-radius:2;"/>
+                    <Label text="Portefeuille" style="-fx-text-fill:#8B92AB;-fx-font-size:9px;-fx-font-weight:600;-fx-font-family:'Segoe UI';"/>
+                </HBox>
+                <HBox spacing="5" alignment="CENTER">
+                    <Region style="-fx-background-color:#3B4BC8;-fx-pref-width:14;-fx-pref-height:3;-fx-background-radius:2;"/>
+                    <Label text="Tunindex" style="-fx-text-fill:#8B92AB;-fx-font-size:9px;-fx-font-weight:600;-fx-font-family:'Segoe UI';"/>
+                </HBox>
+            </HBox>
+            <CourbeComparaison fx:id="courbePeriode" prefHeight="280"/>
+            <AnalysePerformance fx:id="analysePeriode"/>
+        </VBox>
+
+        <!-- ══════════════ Contributions · Mouvements du portefeuille ══════════════ -->
+        <HBox spacing="14">
+            <VBox HBox.hgrow="ALWAYS" minWidth="0" spacing="10"
+                  style="-fx-background-color:white;-fx-background-radius:12;-fx-border-color:#EDEFF7;
+                         -fx-border-radius:12;-fx-border-width:1;-fx-padding:16 18;
+                         -fx-effect:dropshadow(gaussian,rgba(30,42,120,0.06),10,0,0,2);">
+                <Label text="Contribution de chaque titre au résultat"
+                       style="-fx-text-fill:#1E2A78;-fx-font-size:12px;-fx-font-weight:700;-fx-font-family:'Segoe UI';"/>
+                <Label text="Gain = valeur fin − valeur début − flux net + dividendes · pts = gain rapporté à la valeur de début"
+                       wrapText="true"
+                       style="-fx-text-fill:#B0B6C9;-fx-font-size:9.5px;-fx-font-family:'Segoe UI';"/>
+                <VBox fx:id="boxContributions" spacing="0"/>
+            </VBox>
+            <VBox prefWidth="300" minWidth="300" maxWidth="300" spacing="4"
+                  style="-fx-background-color:white;-fx-background-radius:12;-fx-border-color:#EDEFF7;
+                         -fx-border-radius:12;-fx-border-width:1;-fx-padding:16 18;
+                         -fx-effect:dropshadow(gaussian,rgba(30,42,120,0.06),10,0,0,2);">
+                <Label text="Mouvements du portefeuille"
+                       style="-fx-text-fill:#1E2A78;-fx-font-size:12px;-fx-font-weight:700;-fx-font-family:'Segoe UI';"/>
+                <VBox fx:id="boxMouvementsPortefeuille" spacing="3"/>
+            </VBox>
+        </HBox>
+    </VBox>
+</ScrollPane>

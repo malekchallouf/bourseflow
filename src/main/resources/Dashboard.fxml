@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<!--
+    Coquille du Dashboard : accueil + sélecteur de vue + zone d'affichage.
+    Chargée dans contentArea par MainDashboardController.
+-->
+<VBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="Controller.DashboardController"
+      spacing="16">
+
+    <HBox alignment="CENTER_LEFT" spacing="12">
+        <Label fx:id="lblWelcome" text="Bonjour 👋"
+               style="-fx-font-size:22px;-fx-font-weight:700;
+                      -fx-text-fill:#111827;-fx-font-family:'Segoe UI';"/>
+
+        <Region HBox.hgrow="ALWAYS"/>
+
+        <!-- Sélecteur de vue (boutons segmentés) -->
+        <HBox spacing="2" alignment="CENTER"
+              style="-fx-background-color:white;-fx-background-radius:10;
+                     -fx-border-color:#EDEFF7;-fx-border-radius:10;-fx-border-width:1;
+                     -fx-padding:3;
+                     -fx-effect:dropshadow(gaussian,rgba(30,42,120,0.06),8,0,0,2);">
+            <ToggleButton fx:id="btnVueJour"    text="Aujourd'hui"/>
+            <ToggleButton fx:id="btnVuePeriode" text="Période"/>
+            <ToggleButton fx:id="btnVueGlobale" text="Vue globale"/>
+        </HBox>
+
+        <!-- Export de la vue affichée -->
+        <Button fx:id="btnExportExcel" text="⤓ Excel" onAction="#exporterExcel"
+                style="-fx-background-color:white;-fx-text-fill:#1E2A78;-fx-font-size:12px;-fx-font-weight:700;
+                       -fx-font-family:'Segoe UI';-fx-background-radius:8;-fx-padding:7 14;-fx-cursor:hand;
+                       -fx-border-color:#EDEFF7;-fx-border-radius:8;"/>
+        <Button fx:id="btnExportPdf" text="⤓ PDF" onAction="#exporterPdf"
+                style="-fx-background-color:#1E2A78;-fx-text-fill:white;-fx-font-size:12px;-fx-font-weight:700;
+                       -fx-font-family:'Segoe UI';-fx-background-radius:8;-fx-padding:7 14;-fx-cursor:hand;"/>
+    </HBox>
+
+    <!-- La vue choisie est chargée ici -->
+    <StackPane fx:id="zoneVue" VBox.vgrow="ALWAYS"/>
+</VBox>

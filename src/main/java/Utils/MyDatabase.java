@@ -6,7 +6,7 @@ import java.sql.SQLException;
 public class MyDatabase {
 
     // ── Change these to match your MySQL setup ──────────────
-    private static final String URL      = "jdbc:mysql://localhost:3306/rabih";
+    private static final String URL      = "jdbc:mysql://localhost:3306/rabih2";
     private static final String USER     = "root";
     private static final String PASSWORD = "";
     // ────────────────────────────────────────────────────────
