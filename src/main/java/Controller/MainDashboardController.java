@@ -44,6 +44,8 @@ public class MainDashboardController {
 
     // ── Barre du haut / utilisateur ───────────────
     @FXML private Label lblPageTitle;
+    @FXML private Label lblPageIcone;
+    @FXML private Label lblPageSousTitre;
     @FXML private Label lblDate;
     @FXML private Label lblNomUtilisateur;
     @FXML private Label lblRole;
@@ -61,6 +63,17 @@ public class MainDashboardController {
     private Node                pageDashboard;
     private DashboardController dashboardController;
 
+    /** Icône et description affichées dans l'en-tête de chaque page. */
+    private static final java.util.Map<String, String[]> EN_TETES = java.util.Map.of(
+            "Dashboard",               new String[]{"◫", "Vue d'ensemble du portefeuille et performance face au Tunindex"},
+            "Actions",                 new String[]{"◈", "Titres cotés à la BVMT et cours en direct"},
+            "Portefeuille",            new String[]{"◫", "Positions ouvertes, plus-values latentes et provisions"},
+            "Portefeuille historique", new String[]{"◷", "Évolution du portefeuille, clôture après clôture"},
+            "Transactions",            new String[]{"⇄", "Journal des achats et des ventes"},
+            "Actualités",              new String[]{"▤", "Actualités du marché tunisien et de vos valeurs"},
+            "Import / Export",         new String[]{"⇅", "Import du portefeuille et export des données"},
+            "Utilisateurs",            new String[]{"👤", "Comptes et droits d'accès"},
+            "Paramètres",              new String[]{"⚙", "Profil, sauvegarde et informations de l'application"});
     // ══════════════════════════════════════════════
     // Cycle de vie
     // ══════════════════════════════════════════════
@@ -341,6 +354,13 @@ public class MainDashboardController {
 
     private void setActivePage(String title, Button activeBtn) {
         if (lblPageTitle != null) lblPageTitle.setText(title);
+        String[] enTete = EN_TETES.getOrDefault(title, new String[]{"◫", ""});
+        if (lblPageIcone != null) lblPageIcone.setText(enTete[0]);
+        if (lblPageSousTitre != null) {
+            lblPageSousTitre.setText(enTete[1]);
+            lblPageSousTitre.setVisible(!enTete[1].isEmpty());
+            lblPageSousTitre.setManaged(!enTete[1].isEmpty());
+        }
         setActiveButton(activeBtn);
     }
 

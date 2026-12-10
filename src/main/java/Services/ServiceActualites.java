@@ -156,7 +156,8 @@ public class ServiceActualites {
                 majStatut(s.id(), "OK · " + articles.size() + " lus, " + retenus + " retenus, " + ajoutes + " nouveaux"
                         + (anciens > 0 ? ", " + anciens + " trop anciens (> " + JOURS_CONSERVATION + " j)" : ""));
             } catch (Exception e) {
-                String msg = e.getClass().getSimpleName() + (e.getMessage() != null ? " : " + e.getMessage() : "");
+                String msg = e instanceof IllegalStateException ? e.getMessage()
+                        : e.getClass().getSimpleName() + (e.getMessage() != null ? " : " + e.getMessage() : "");
                 if (msg.length() > 240) msg = msg.substring(0, 240);
                 erreurs.add(s.nom() + " — " + msg);
                 majStatut(s.id(), "Erreur · " + msg);
@@ -228,7 +229,11 @@ public class ServiceActualites {
                 Element d = it.selectFirst(s.selDate());
                 if (d != null) date = d.hasAttr("datetime") ? d.attr("datetime") : d.text();
             }
-            liste.add(new ArticleBrut(nettoyerTexte(t.text(), 500), lien, parserDate(date), null));
+            LocalDateTime quand = parserDate(date);
+            // Pas de sélecteur de date, ou date illisible : on la cherche dans le
+            // bloc de l'article (balise <time>, « 22 nov. 2026 », « 20/11/2026 - 18:17 »…)
+            if (quand == null) quand = dateDansBloc(it, s.selItem());
+            liste.add(new ArticleBrut(nettoyerTexte(t.text(), 500), lien, quand, null));
         }
         return liste;
     }
@@ -373,6 +378,93 @@ public class ServiceActualites {
             catch (Exception ignored) {}
         }
         return null;
+    }
+
+    /**
+     * Cherche la date d'un article autour de l'élément trouvé : l'élément lui-même,
+     * puis ses parents (jusqu'à 4 niveaux), tant que le bloc ne contient qu'un seul
+     * article — pour ne jamais prendre la date de l'article voisin.
+     */
+    static LocalDateTime dateDansBloc(Element item, String selecteurItem) {
+        Element e = item;
+        for (int niveau = 0; niveau < 5 && e != null; niveau++) {
+            if (niveau > 0 && e.select(selecteurItem).size() > 1) break;
+            Element time = e.selectFirst("time[datetime]");
+            if (time != null) {
+                LocalDateTime d = parserDate(time.attr("datetime"));
+                if (d != null) return d;
+            }
+            LocalDateTime d = dateDansTexte(e.text());
+            if (d != null) return d;
+            e = e.parent();
+        }
+        return null;
+    }
+
+    private static final java.util.regex.Pattern DATE_NUMERIQUE = java.util.regex.Pattern.compile(
+            "(?<!\\d)(\\d{1,2})/(\\d{1,2})/(\\d{4}|\\d{2})(?!\\d)(?:\\s*(?:-|à|,)?\\s*(\\d{1,2})[:h](\\d{2}))?");
+    private static final java.util.regex.Pattern DATE_EN_LETTRES = java.util.regex.Pattern.compile(
+            "(?<!\\d)(\\d{1,2})(?:er)?\\s+(janvier|janv|février|fevrier|févr|fevr|mars|avril|avr|mai|juin|juillet|juil|"
+                    + "août|aout|septembre|sept|octobre|oct|novembre|nov|décembre|decembre|déc|dec)\\.?\\s+(\\d{4})"
+                    + "(?:\\s*(?:-|à|,)?\\s*(\\d{1,2})[:h](\\d{2}))?",
+            java.util.regex.Pattern.CASE_INSENSITIVE | java.util.regex.Pattern.UNICODE_CASE);
+    private static final java.util.regex.Pattern DATE_RELATIVE = java.util.regex.Pattern.compile(
+            "il y a\\s+(\\d+)\\s*(min|minutes?|h|heures?|j|jours?)\\b",
+            java.util.regex.Pattern.CASE_INSENSITIVE);
+
+    /** Première date reconnaissable dans un texte libre ; null si aucune (ou date dans le futur). */
+    static LocalDateTime dateDansTexte(String texte) {
+        if (texte == null || texte.isBlank()) return null;
+        LocalDateTime resultat = null;
+        try {
+            java.util.regex.Matcher m = DATE_NUMERIQUE.matcher(texte);
+            if (m.find()) {
+                int an = Integer.parseInt(m.group(3));
+                if (an < 100) an += 2000;
+                resultat = LocalDateTime.of(an, Integer.parseInt(m.group(2)), Integer.parseInt(m.group(1)),
+                        m.group(4) != null ? Integer.parseInt(m.group(4)) : 0,
+                        m.group(5) != null ? Integer.parseInt(m.group(5)) : 0);
+            }
+            if (resultat == null) {
+                m = DATE_EN_LETTRES.matcher(texte);
+                if (m.find()) {
+                    resultat = LocalDateTime.of(Integer.parseInt(m.group(3)), mois(m.group(2)),
+                            Integer.parseInt(m.group(1)),
+                            m.group(4) != null ? Integer.parseInt(m.group(4)) : 0,
+                            m.group(5) != null ? Integer.parseInt(m.group(5)) : 0);
+                }
+            }
+            if (resultat == null) {
+                m = DATE_RELATIVE.matcher(texte);
+                if (m.find()) {
+                    long n = Long.parseLong(m.group(1));
+                    char u = Character.toLowerCase(m.group(2).charAt(0));
+                    resultat = u == 'm' ? LocalDateTime.now().minusMinutes(n)
+                            : u == 'h' ? LocalDateTime.now().minusHours(n)
+                            : LocalDateTime.now().minusDays(n);
+                }
+            }
+        } catch (Exception ignored) {
+            return null;   // jour ou mois impossible (ex. 31/02)
+        }
+        if (resultat != null && resultat.isAfter(LocalDateTime.now().plusDays(1))) return null;
+        return resultat;
+    }
+
+    private static int mois(String m) {
+        String k = Normalizer.normalize(m.toLowerCase(Locale.ROOT), Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+        if (k.startsWith("janv")) return 1;
+        if (k.startsWith("fev")) return 2;
+        if (k.startsWith("mars")) return 3;
+        if (k.startsWith("avr")) return 4;
+        if (k.startsWith("mai")) return 5;
+        if (k.startsWith("juin")) return 6;
+        if (k.startsWith("juil")) return 7;
+        if (k.startsWith("aou")) return 8;
+        if (k.startsWith("sep")) return 9;
+        if (k.startsWith("oct")) return 10;
+        if (k.startsWith("nov")) return 11;
+        return 12;
     }
 
     private static String sha256(String s) throws Exception {

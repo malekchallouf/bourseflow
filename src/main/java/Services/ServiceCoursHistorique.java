@@ -87,11 +87,6 @@ public class ServiceCoursHistorique {
     public int capturerSnapshotPourDate(LocalDate date) {
         System.out.println("[ServiceCoursHistorique] >>> Clôture pour " + date);
 
-        if (!estJourOuvre(date)) {
-            System.out.println("[ServiceCoursHistorique] " + date
-                    + " n'est pas un jour ouvré BVMT — clôture ignorée.");
-            return 0;
-        }
 
         int count = 0;
         try {

@@ -258,9 +258,21 @@
                          -fx-effect:dropshadow(gaussian,rgba(0,0,0,0.04),8,0,0,2);">
 
                 <!-- Page title -->
-                <Label fx:id="lblPageTitle" text="Dashboard"
-                       style="-fx-font-size:16px;-fx-font-weight:700;
-                              -fx-text-fill:#111827;-fx-font-family:'Segoe UI';"/>
+                <!-- En-tête de page : icône + titre + description -->
+                <HBox spacing="12" alignment="CENTER_LEFT">
+                    <StackPane minWidth="36" minHeight="36" maxWidth="36" maxHeight="36"
+                               style="-fx-background-color:#EEF0FB;-fx-background-radius:10;">
+                        <Label fx:id="lblPageIcone" text="◫"
+                               style="-fx-text-fill:#1E2A78;-fx-font-size:16px;-fx-font-weight:700;"/>
+                    </StackPane>
+                    <VBox spacing="1" alignment="CENTER_LEFT">
+                        <Label fx:id="lblPageTitle" text="Dashboard"
+                               style="-fx-font-size:16px;-fx-font-weight:800;
+                      -fx-text-fill:#1E2A78;-fx-font-family:'Segoe UI';"/>
+                        <Label fx:id="lblPageSousTitre"
+                               style="-fx-font-size:11px;-fx-text-fill:#8B92AB;-fx-font-family:'Segoe UI';"/>
+                    </VBox>
+                </HBox>
 
                 <Region HBox.hgrow="ALWAYS"/>
 

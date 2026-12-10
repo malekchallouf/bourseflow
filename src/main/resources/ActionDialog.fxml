@@ -22,7 +22,7 @@
                   promptText="Tapez un mnemo ou un nom (ex: BIAT, ATB...)"
                   maxWidth="Infinity" prefHeight="40" editable="true"
                   style="-fx-background-color:#f0fdf4;-fx-border-color:#86efac;
-                         -fx-border-radius:8;-fx-background-radius:8;-fx-font-size:13px;"/>
+      Remove-Item -Recurse -Force target\installer -ErrorAction SilentlyContinue                   -fx-border-radius:8;-fx-background-radius:8;-fx-font-size:13px;"/>
         <Label text="→ Les champs seront auto-remplis depuis les données officielles BVMT"
                style="-fx-text-fill:#16a34a;-fx-font-size:11px;"/>
     </VBox>

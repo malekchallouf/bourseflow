@@ -3,6 +3,8 @@ package Services;
 import Entities.Action;
 import Entities.Portefeuille;
 import Utils.MyDatabase;
+import Utils.BvmtDictionary;
+import Utils.IsinDictionary;
 
 import java.io.*;
 import java.nio.charset.Charset;
@@ -296,39 +298,113 @@ public class ServiceImportCSV {
 
     // ── Opérations BDD ────────────────────────────────────────────────────
 
-    private Integer trouverActionIdParNom(String nom) throws SQLException {
-        // Recherche exacte d'abord, puis LIKE
-        String[] requetes = {
-                "SELECT id FROM action WHERE LOWER(nom) = LOWER(?)",
-                "SELECT id FROM action WHERE LOWER(nom) LIKE LOWER(?)"
-        };
-        String[] params = { nom, "%" + nom + "%" };
+    /**
+     * Retrouve le titre BVMT officiel à partir du nom lu dans le CSV
+     * (« ATTIJARI BANK », « ASSU MAGHREBIA VIE », « Arab Tunisian Bank »…).
+     * Ordre : mnémonique, nom ilboursa, nom BVMT, ISIN par nom normalisé,
+     * puis recherche approchée (seulement pour les noms d'au moins 5 lettres,
+     * pour éviter les faux rapprochements sur des noms courts).
+     */
+    private BvmtDictionary.TitreBVMT resoudreTitre(String nom) {
+        if (nom == null || nom.isBlank()) return null;
+        String n = nom.trim();
 
-        for (int i = 0; i < requetes.length; i++) {
-            PreparedStatement pst = cnx.prepareStatement(requetes[i]);
-            pst.setString(1, params[i]);
-            ResultSet rs = pst.executeQuery();
-            if (rs.next()) return rs.getInt("id");
+        BvmtDictionary.TitreBVMT t = BvmtDictionary.getByMnemo(n);
+        if (t == null) t = BvmtDictionary.getByNomIlboursa(n);
+        if (t == null) {
+            for (BvmtDictionary.TitreBVMT x : BvmtDictionary.getAllTitres()) {
+                if (x.nomBvmt.equalsIgnoreCase(n)) { t = x; break; }
+            }
+        }
+        if (t == null) {
+            String isin = IsinDictionary.getIsin(n);
+            if (isin != null) t = BvmtDictionary.getByIsin(isin);
+        }
+        if (t == null && IsinDictionary.normalize(n).length() >= 5) {
+            t = BvmtDictionary.getByNomApprox(n);
+        }
+        return t;
+    }
+
+    private Integer trouverActionIdParNom(String nom) throws SQLException {
+        // 1. Par le titre officiel : ISIN puis mnémonique (évite les doublons
+        //    « ATTIJARI B » / TJARI quand le CSV utilise le nom complet)
+        BvmtDictionary.TitreBVMT titre = resoudreTitre(nom);
+        if (titre != null) {
+            try (PreparedStatement pst = cnx.prepareStatement(
+                    "SELECT id FROM action WHERE isin = ? OR UPPER(symbole) = UPPER(?) LIMIT 1")) {
+                pst.setString(1, titre.isin);
+                pst.setString(2, titre.mnemo);
+                try (ResultSet rs = pst.executeQuery()) {
+                    if (rs.next()) return rs.getInt("id");
+                }
+            }
+            // Titre reconnu mais absent de la base : il sera créé. Surtout pas de
+            // recherche approchée ici (« BT » trouverait « SFBT » avec LIKE '%BT%').
+            return null;
         }
 
-        // Recherche par symbole
-        PreparedStatement pst = cnx.prepareStatement(
-                "SELECT id FROM action WHERE LOWER(symbole) = LOWER(?)");
-        pst.setString(1, nom.trim());
-        ResultSet rs = pst.executeQuery();
-        if (rs.next()) return rs.getInt("id");
-
+        // 2. Titre inconnu du dictionnaire : ancienne recherche par nom (exact, puis approché), puis par symbole
+        String[] requetes = {
+                "SELECT id FROM action WHERE LOWER(nom) = LOWER(?)",
+                "SELECT id FROM action WHERE LOWER(nom) LIKE LOWER(?)",
+                "SELECT id FROM action WHERE LOWER(symbole) = LOWER(?)"
+        };
+        String[] params = { nom.trim(), "%" + nom.trim() + "%", nom.trim() };
+        for (int i = 0; i < requetes.length; i++) {
+            try (PreparedStatement pst = cnx.prepareStatement(requetes[i])) {
+                pst.setString(1, params[i]);
+                try (ResultSet rs = pst.executeQuery()) {
+                    if (rs.next()) return rs.getInt("id");
+                }
+            }
+        }
         return null;
     }
 
+    /**
+     * Crée le titre absent de la base. S'il est reconnu dans le dictionnaire
+     * BVMT, toutes ses informations sont reprises (mnémonique, ISIN, secteur,
+     * compartiment, groupe, mode, nombre de titres, flottant, nominal, nom
+     * ilboursa). Sinon, création minimale comme avant.
+     */
     private int creerAction(String nom) throws SQLException {
+        BvmtDictionary.TitreBVMT t = resoudreTitre(nom);
+
+        if (t != null) {
+            String req = "INSERT INTO action (symbole, nom, secteur, marche, devise, actif, nom_ilboursa, isin, "
+                    + "nombre_titres, flottant, compartiment, groupe, mode_cotation, nominal) "
+                    + "VALUES (?, ?, ?, 'BVMT', 'TND', 1, ?, ?, ?, ?, ?, ?, ?, ?)";
+            try (PreparedStatement pst = cnx.prepareStatement(req, Statement.RETURN_GENERATED_KEYS)) {
+                pst.setString(1, t.mnemo);
+                pst.setString(2, t.nomBvmt);
+                pst.setString(3, t.secteurBvmt);
+                pst.setString(4, t.nomIlboursa);
+                pst.setString(5, t.isin);
+                if (t.nombreTitres > 0) pst.setLong(6, t.nombreTitres); else pst.setNull(6, Types.BIGINT);
+                pst.setString(7, t.flottant == null || t.flottant.isBlank() ? null : t.flottant);
+                pst.setString(8, t.compartiment);
+                pst.setString(9, t.groupe);
+                pst.setString(10, t.mode);
+                pst.setString(11, t.nominal);
+                pst.executeUpdate();
+                try (ResultSet rs = pst.getGeneratedKeys()) {
+                    if (rs.next()) return rs.getInt(1);
+                }
+            }
+            throw new SQLException("Impossible de créer l'action : " + nom);
+        }
+
+        // Titre inconnu du dictionnaire : création minimale (comme avant)
         String req = "INSERT INTO action (symbole, nom, marche, devise, actif) VALUES (?, ?, 'BVMT', 'TND', 1)";
-        PreparedStatement pst = cnx.prepareStatement(req, Statement.RETURN_GENERATED_KEYS);
-        pst.setString(1, nom.length() > 10 ? nom.substring(0, 10).toUpperCase() : nom.toUpperCase());
-        pst.setString(2, nom);
-        pst.executeUpdate();
-        ResultSet rs = pst.getGeneratedKeys();
-        if (rs.next()) return rs.getInt(1);
+        try (PreparedStatement pst = cnx.prepareStatement(req, Statement.RETURN_GENERATED_KEYS)) {
+            pst.setString(1, nom.length() > 10 ? nom.substring(0, 10).toUpperCase() : nom.toUpperCase());
+            pst.setString(2, nom);
+            pst.executeUpdate();
+            try (ResultSet rs = pst.getGeneratedKeys()) {
+                if (rs.next()) return rs.getInt(1);
+            }
+        }
         throw new SQLException("Impossible de créer l'action : " + nom);
     }
 

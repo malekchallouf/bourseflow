@@ -6,12 +6,14 @@ import Services.ServiceActualites.Actualite;
 import Services.ServiceActualites.ResultatRecuperation;
 import Services.ServiceActualites.Source;
 import Services.ServicePortefeuille;
+import Utils.BvmtDictionary;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
@@ -69,6 +71,10 @@ public class ActualitesController {
     private Set<String> mesValeurs = Set.of();
     private boolean recuperationEnCours;
 
+    // ── Pagination ─────────────────────────────────
+    private static final int ARTICLES_PAR_PAGE = 10;
+    private int pageCourante = 1;
+
     // ══════════════════════════════════════════════
     // Cycle de vie
     // ══════════════════════════════════════════════
@@ -81,12 +87,14 @@ public class ActualitesController {
             if (nouveau == null) { groupeFiltre.selectToggle(ancien); return; }
             btnMesValeurs.setStyle(btnMesValeurs.isSelected() ? FILTRE_ACTIF : FILTRE_INACTIF);
             btnTout.setStyle(btnTout.isSelected() ? FILTRE_ACTIF : FILTRE_INACTIF);
+            pageCourante = 1;
             afficherListe();
         });
         groupeFiltre.selectToggle(btnTout);
 
-        cbSource.valueProperty().addListener((o, a, b) -> afficherListe());
-        tfRecherche.textProperty().addListener((o, a, b) -> afficherListe());
+        // Un changement de filtre ramène toujours à la première page
+        cbSource.valueProperty().addListener((o, a, b) -> { pageCourante = 1; afficherListe(); });
+        tfRecherche.textProperty().addListener((o, a, b) -> { pageCourante = 1; afficherListe(); });
 
         chargerDepuisBase();
 
@@ -115,9 +123,12 @@ public class ActualitesController {
             actualites = service.dernieres(300);
             List<Source> sources = service.sources();
 
+            // Titres détenus (quantité > 0), ramenés au mnémonique BVMT utilisé par la détection
             Set<String> detenus = new HashSet<>();
             for (Portefeuille p : servicePortefeuille.getPositionsOuvertes()) {
-                if (p.getAction() != null && p.getAction().getSymbole() != null) detenus.add(p.getAction().getSymbole());
+                if (p.getAction() == null) continue;
+                String mnemo = mnemoniqueDe(p.getAction().getSymbole(), p.getAction().getNom(), p.getAction().getNomIlboursa());
+                if (mnemo != null) detenus.add(mnemo);
             }
             mesValeurs = detenus;
 
@@ -205,7 +216,74 @@ public class ActualitesController {
             boxListe.getChildren().add(vide);
             return;
         }
-        for (Actualite a : filtrees) boxListe.getChildren().add(carte(a));
+
+        // Page à afficher (bornée si la liste a raccourci)
+        int nbPages = (filtrees.size() + ARTICLES_PAR_PAGE - 1) / ARTICLES_PAR_PAGE;
+        pageCourante = Math.max(1, Math.min(pageCourante, nbPages));
+        int debut = (pageCourante - 1) * ARTICLES_PAR_PAGE;
+        int fin = Math.min(debut + ARTICLES_PAR_PAGE, filtrees.size());
+
+        for (Actualite a : filtrees.subList(debut, fin)) boxListe.getChildren().add(carte(a));
+        if (nbPages > 1) boxListe.getChildren().add(barrePagination(nbPages, debut, fin, filtrees.size()));
+    }
+
+    // ══════════════════════════════════════════════
+    // Pagination
+    // ══════════════════════════════════════════════
+
+    private static final String BTN_PAGE = "-fx-font-family:'Segoe UI';-fx-font-size:11.5px;-fx-font-weight:700;"
+            + "-fx-background-radius:8;-fx-padding:5 11;-fx-cursor:hand;-fx-min-width:32;";
+    private static final String BTN_PAGE_ACTIVE   = BTN_PAGE + "-fx-background-color:#1E2A78;-fx-text-fill:white;";
+    private static final String BTN_PAGE_INACTIVE = BTN_PAGE + "-fx-background-color:#F7F8FC;-fx-text-fill:#1E2A78;"
+            + "-fx-border-color:#EDEFF7;-fx-border-radius:8;";
+
+    private HBox barrePagination(int nbPages, int debut, int fin, int total) {
+        HBox barre = new HBox(6);
+        barre.setAlignment(Pos.CENTER_LEFT);
+        barre.setStyle("-fx-padding:16 0 4 0;");
+
+        Label infos = new Label("Articles " + (debut + 1) + "–" + fin + " sur " + total);
+        infos.setStyle("-fx-text-fill:#8B92AB;-fx-font-size:11px;-fx-font-family:'Segoe UI';");
+        Region espace = new Region();
+        HBox.setHgrow(espace, Priority.ALWAYS);
+        barre.getChildren().addAll(infos, espace);
+
+        barre.getChildren().add(boutonPage("‹ Précédent", pageCourante - 1, pageCourante == 1, false));
+        int dernierAffiche = 0;
+        for (int p = 1; p <= nbPages; p++) {
+            // 1, dernière page, et les pages autour de la page courante ; « … » ailleurs
+            boolean visible = p == 1 || p == nbPages || Math.abs(p - pageCourante) <= 1;
+            if (!visible) continue;
+            if (dernierAffiche > 0 && p - dernierAffiche > 1) {
+                Label points = new Label("…");
+                points.setStyle("-fx-text-fill:#8B92AB;-fx-font-size:12px;-fx-padding:0 2;");
+                barre.getChildren().add(points);
+            }
+            barre.getChildren().add(boutonPage(String.valueOf(p), p, false, p == pageCourante));
+            dernierAffiche = p;
+        }
+        barre.getChildren().add(boutonPage("Suivant ›", pageCourante + 1, pageCourante == nbPages, false));
+        return barre;
+    }
+
+    private Button boutonPage(String texte, int page, boolean desactive, boolean active) {
+        Button b = new Button(texte);
+        b.setStyle(active ? BTN_PAGE_ACTIVE : BTN_PAGE_INACTIVE);
+        b.setDisable(desactive);
+        b.setFocusTraversable(false);
+        b.setOnAction(e -> {
+            pageCourante = page;
+            afficherListe();
+            remonterEnHaut();
+        });
+        return b;
+    }
+
+    /** Ramène le défilement en haut de la liste après un changement de page. */
+    private void remonterEnHaut() {
+        javafx.scene.Node n = boxListe;
+        while (n != null && !(n instanceof ScrollPane)) n = n.getParent();
+        if (n instanceof ScrollPane sp) sp.setVvalue(0);
     }
 
     private VBox carte(Actualite a) {
@@ -281,6 +359,24 @@ public class ActualitesController {
     // ══════════════════════════════════════════════
     // Utilitaires
     // ══════════════════════════════════════════════
+
+    /**
+     * Le symbole saisi dans l'application peut être le mnémonique (« TJARI ») ou le nom
+     * (« ATTIJARI BANK ») : on le ramène au mnémonique du dictionnaire pour pouvoir
+     * le comparer aux titres détectés dans les articles.
+     */
+    private static String mnemoniqueDe(String... candidats) {
+        for (String c : candidats) {
+            if (c == null || c.isBlank()) continue;
+            String v = c.trim();
+            BvmtDictionary.TitreBVMT t = BvmtDictionary.getByMnemo(v.toUpperCase(Locale.ROOT));
+            if (t == null) t = BvmtDictionary.getByNomIlboursa(v);
+            if (t == null) t = BvmtDictionary.getByNomApprox(v);
+            if (t != null) return t.mnemo;
+        }
+        for (String c : candidats) if (c != null && !c.isBlank()) return c.trim().toUpperCase(Locale.ROOT);
+        return null;
+    }
 
     private void info(String texte) {
         lblInfo.setText(texte);
